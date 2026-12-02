@@ -43,6 +43,20 @@ contract MockPqcKeyStatus {
     }
 }
 
+/// @dev A misbehaving verify precompile: answers with something other than one bool.
+contract MockPqcVerifyWeird {
+    uint256 public mode; // 0: two words, 1: the number 2
+
+    function setMode(uint256 m) external {
+        mode = m;
+    }
+
+    fallback(bytes calldata) external returns (bytes memory) {
+        if (mode == 0) return abi.encode(uint256(1), uint256(1));
+        return abi.encode(uint256(2));
+    }
+}
+
 /// @dev A recipient that refuses payment, to test failed transfers.
 contract RejectEther {
     receive() external payable {
