@@ -1,5 +1,7 @@
 # Lien: an invoice can be financed once
 
+![Lien: finance an invoice once](docs/assets/cover.png)
+
 [![CI](https://github.com/tomcode1000/lien/actions/workflows/ci.yml/badge.svg)](https://github.com/tomcode1000/lien/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/tomcode1000/lien/actions/workflows/codeql.yml/badge.svg)](https://github.com/tomcode1000/lien/actions/workflows/codeql.yml)
 [![tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/tomcode1000/lien/master/docs/assets/test-summary.json)](docs/assets/test-summary.json)
