@@ -32,7 +32,7 @@ Pledge the same invoice twice and the second lender is refunded on the spot, pai
 | Every account's EVM window is **scoped** to the two contracts; a transfer anywhere else is refused by the chain | [`scripts/live.ts windows`](contracts/scripts/live.ts); live run step 8 in [the run record](docs/runs/2026-12-02-live-demo.json) |
 | Demo accounts keep their ML-DSA-87 key in a **separate recovery code**, so a leaked private key alone gives no post-quantum key | [`scripts/live.ts`](contracts/scripts/live.ts) (`unifiedAccountFromSeed` with a `QRC1` code) |
 | Two-stage QCAI audit, every finding answered with a fix or a test | [AUDIT.md](docs/AUDIT.md), [Stage 1 report](docs/audit/2026-12-02-stage1-qcai.pdf) |
-| Tests for every rule, money path and failure path; CI and CodeQL on every push | [`contracts/test/`](contracts/test), [CI](.github/workflows/ci.yml), [CodeQL](.github/workflows/codeql.yml) |
+| Tests for every rule, money path and failure path; CI and CodeQL on every push | [Test index: every test by claim, with line links](docs/TESTS.md), [`contracts/test/`](contracts/test), [CI](.github/workflows/ci.yml), [CodeQL](.github/workflows/codeql.yml) |
 | The official starter is used and kept as generated | [`apps/web`](apps/web) (`create-qorechain-dapp -t viem-wagmi`), [`contracts`](contracts) (`create-qorechain-dapp -t hardhat`) |
 
 ## Try it
