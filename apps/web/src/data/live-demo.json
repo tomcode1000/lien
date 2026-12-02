@@ -1,0 +1,265 @@
+{
+  "date": "2026-12-02T13:40:46.805Z",
+  "network": "qorechain-diana",
+  "evm_chain_id": 9800,
+  "explorer": "https://explore.qore.network",
+  "contracts": {
+    "LienRegistry": "0xc8b0bf68cd9e7441c075744fc84afc63ff298f33",
+    "ClassicLien": "0xb9dd097e8fd5549edb881543ff8691e6bd910a89"
+  },
+  "accounts": {
+    "supplier": {
+      "evm": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
+      "qor": "qor1wp0c9np5npfrzsyv42jp5x660zd9f4m2q22jdm"
+    },
+    "customer": {
+      "evm": "0x97D3FA960A7E44EfD21330669366700E84C77367",
+      "qor": "qor1jlfl49s20ezwl5snxpnfxensp6zvwum8nmwccl"
+    },
+    "lenderA": {
+      "evm": "0xec730d4E41BbD35613165a02A14333f759cCa021",
+      "qor": "qor1a3es6njph0f4vycktgp2zsen7avuegpp0taa7a"
+    },
+    "lenderB": {
+      "evm": "0xd0f391e2B23d0940968CA01Bc0Dfec5bDa35DCc6",
+      "qor": "qor16reerc4j85y5p95v5qduphlvt0drthxxa89uy7"
+    },
+    "attacker": {
+      "evm": "0x669A3b144Ad66bAd0635652818dCad67E2a08A1f",
+      "qor": "qor1v6drk9z26e466p34v55p3h9dvl32pzslsa4e38"
+    }
+  },
+  "invoices": {
+    "INV-4471": "0xd8844a585c68b9ef65996b0a4ace1a0d004f34369bf9bdba35a7c08ad8ab50a9",
+    "INV-9001": "0xd185e9fb34d344a4420156195b932dc85bd6c8e52cc21ea15ae8a142db8931a1",
+    "INV-4472": "0x8c0392549adb8cde519071092e34072ece41c37b203472a637a761501cc62681"
+  },
+  "steps": [
+    {
+      "act": "1. An honest invoice is financed",
+      "step": "supplier posts a 3 QOR deposit on ClassicLien (ECDSA pledges)",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0x5bc597f31246830d00e4de1aa6da22159203b086b79238d76b7f4ac5cb6c93f8",
+      "block": 11149355,
+      "events": [
+        {
+          "event": "DepositPosted",
+          "args": {
+            "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
+            "deposit": "3000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "act": "1. An honest invoice is financed",
+      "step": "supplier posts a 3 QOR deposit on LienRegistry (ML-DSA-87 pledges)",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0x7b3a743505cb651da96380832a95bab3cfbf2b40c5ccb458f34ba0bef0f85b42",
+      "block": 11149358,
+      "events": [
+        {
+          "event": "DepositPosted",
+          "args": {
+            "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
+            "pqcKeyHash": "0xcbebbc8ad9a994b134f3f28e9e2be65f123718b56faba830bd3f40e666e3038a",
+            "deposit": "3000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "act": "1. An honest invoice is financed",
+      "step": "lenderA funds INV-4471: supplier's pledge + customer's confirmation + never financed",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0xb6ad1597b6ae745198e1755b411b5b07974a65b56b5fb6191175d7f4bf1efe50",
+      "block": 11149362,
+      "events": [
+        {
+          "event": "Financed",
+          "args": {
+            "invoiceId": "0xd8844a585c68b9ef65996b0a4ace1a0d004f34369bf9bdba35a7c08ad8ab50a9",
+            "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
+            "lender": "0xec730d4E41BbD35613165a02A14333f759cCa021",
+            "advance": "1000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "act": "1. An honest invoice is financed",
+      "step": "lenderA releases the advance to the supplier",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0x663f95935c032f946ebb06d5c5277bb06733740bd3b32cdc2de7e86504bcaf3a",
+      "block": 11149365,
+      "events": [
+        {
+          "event": "Released",
+          "args": {
+            "invoiceId": "0xd8844a585c68b9ef65996b0a4ace1a0d004f34369bf9bdba35a7c08ad8ab50a9",
+            "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
+            "advance": "1000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "act": "2. A fake invoice is refused",
+      "step": "lenderB is offered INV-9001, 'confirmed' by the supplier's own key instead of the customer's",
+      "expected": "refused",
+      "ok": false,
+      "tx": "0x5e7482547f533581227d8a3c4834e8001369b1aa157f63a1a7eae8c6670e4fef",
+      "block": 11149369,
+      "events": [],
+      "error": "BadSignature"
+    },
+    {
+      "act": "3. Q-Day: an attacker with the supplier's ECDSA key tries to frame them",
+      "step": "ClassicLien: two pledges forged with the supplier's ECDSA key take the honest supplier's deposit",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0xac8420c6c9adae3a446ffe383b2b1080e9454ddabcefefa1a7283775ac46ac0b",
+      "block": 11149373,
+      "events": [
+        {
+          "event": "DoublePledgeProven",
+          "args": {
+            "invoiceId": "0xd8844a585c68b9ef65996b0a4ace1a0d004f34369bf9bdba35a7c08ad8ab50a9",
+            "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
+            "firstLender": "0x669A3b144Ad66bAd0635652818dCad67E2a08A1f",
+            "secondLender": "0xd0f391e2B23d0940968CA01Bc0Dfec5bDa35DCc6",
+            "deposit": "3000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "act": "3. Q-Day: an attacker with the supplier's ECDSA key tries to frame them",
+      "step": "LienRegistry: the same forgery (the attacker cannot make the supplier's ML-DSA-87 signature)",
+      "expected": "refused",
+      "ok": false,
+      "tx": "0x86a94f37552801cf67085e5877fde44d978fe2c858128f96542def7b52b6ec04",
+      "block": 11149376,
+      "events": [],
+      "error": "BadSignature"
+    },
+    {
+      "act": "3. Q-Day: an attacker with the supplier's ECDSA key tries to frame them",
+      "step": "attacker sends QOR outside its window's scope",
+      "expected": "refused",
+      "ok": false,
+      "error": "Missing or invalid parameters.\nDouble check you have provided the correct parameters."
+    },
+    {
+      "act": "4. A real double pledge is caught",
+      "step": "lenderA funds INV-4472",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0x506a0a36bb77362b985cc6f3833e62c04362625887a672a8df995a7c9c9a10df",
+      "block": 11149381,
+      "events": [
+        {
+          "event": "Financed",
+          "args": {
+            "invoiceId": "0x8c0392549adb8cde519071092e34072ece41c37b203472a637a761501cc62681",
+            "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
+            "lender": "0xec730d4E41BbD35613165a02A14333f759cCa021",
+            "advance": "1000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "act": "4. A real double pledge is caught",
+      "step": "the supplier ALSO pledges INV-4472 to lenderB; lenderB's funding proves the double pledge",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0x3d9a0e8e81f3f53e7d27ebaade6daba8ed5362150ec07a9e8ac716c4309e5a25",
+      "block": 11149384,
+      "events": [
+        {
+          "event": "DoublePledgeProven",
+          "args": {
+            "invoiceId": "0x8c0392549adb8cde519071092e34072ece41c37b203472a637a761501cc62681",
+            "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
+            "firstLender": "0xec730d4E41BbD35613165a02A14333f759cCa021",
+            "secondLender": "0xd0f391e2B23d0940968CA01Bc0Dfec5bDa35DCc6",
+            "deposit": "3000000000000000000",
+            "burned": "600000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "act": "4. A real double pledge is caught",
+      "step": "lenderA reclaims the held advance for INV-4472",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0x9f630461d89c7ce159cc2464030dfb031cc5a0673a56f3876ea845ecdf51828d",
+      "block": 11149387,
+      "events": [
+        {
+          "event": "Reclaimed",
+          "args": {
+            "invoiceId": "0x8c0392549adb8cde519071092e34072ece41c37b203472a637a761501cc62681",
+            "lender": "0xec730d4E41BbD35613165a02A14333f759cCa021",
+            "advance": "1000000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "act": "4. A real double pledge is caught",
+      "step": "lenderB withdraws refund + deposit share",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0xf5eef6752da6e6bc6fc222c455983531dda2690bac4f92602500c5ff69d4d7cb",
+      "block": 11149390,
+      "events": [
+        {
+          "event": "Withdrawn",
+          "args": {
+            "account": "0xd0f391e2B23d0940968CA01Bc0Dfec5bDa35DCc6",
+            "amount": "2200000000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "act": "4. A real double pledge is caught",
+      "step": "lenderA withdraws advance + deposit share",
+      "expected": "accepted",
+      "ok": true,
+      "tx": "0x7f0ca537b01dcdeb8b4ab0237540b77dba8cd89e1731afb7be6ffa8886ec13df",
+      "block": 11149393,
+      "events": [
+        {
+          "event": "Withdrawn",
+          "args": {
+            "account": "0xec730d4E41BbD35613165a02A14333f759cCa021",
+            "amount": "2200000000000000000"
+          }
+        }
+      ]
+    }
+  ],
+  "as_expected": true,
+  "after": {
+    "classic_supplier_deposit": "0",
+    "classic_attacker_credit": "1200000000000000000",
+    "lien_supplier": [
+      "0xcbebbc8ad9a994b134f3f28e9e2be65f123718b56faba830bd3f40e666e3038a",
+      "0",
+      "0",
+      "0x0000000000000000000000000000000000000000",
+      "0",
+      true
+    ],
+    "lien_supplier_proven_double_pledger": true,
+    "lien_attacker_credit": "0"
+  }
+}
