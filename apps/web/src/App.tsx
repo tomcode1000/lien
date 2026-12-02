@@ -20,6 +20,7 @@ import { formatEther, isAddress, type Address, type Hex } from "viem";
 import { useAccount, useWriteContract } from "wagmi";
 
 import { lienAbi } from "./data/lienAbi.js";
+import { LienApp, parseRoute } from "./LienApp.js";
 import {
   LIEN,
   RUN,
@@ -172,19 +173,28 @@ function CountUp({ to, run }: { to: number; run: boolean }) {
 function Evidence() {
   const [ref, seen] = useInView<HTMLDivElement>(0.3);
   const stats = [
-    { label: "Honest suppliers framed by forged pledges", ecdsa: 50, lien: 0, good: "low" },
-    { label: "Fake invoices funded", ecdsa: 50, lien: 0, good: "low", note: "ECDSA version has no customer check" },
-    { label: "Real double pledges caught", ecdsa: 50, lien: 50, good: "high" },
+    { label: "Honest suppliers framed by forged pledges", ecdsa: 1000, lien: 0, good: "low" },
+    { label: "Fake invoices funded", ecdsa: 1000, lien: 0, good: "low", note: "ECDSA version has no customer check" },
+    { label: "Real double pledges caught", ecdsa: 1000, lien: 1000, good: "high" },
   ];
   return (
     <section className="section" id="evidence">
       <div className="section-head">
         <h2>Measured, not claimed</h2>
         <p>
-          150 attack and fraud cases against Lien and against the same registry with today's ECDSA signatures, where an attacker
-          holds the supplier's classical key.{" "}
+          3,000 attack and fraud cases against Lien and against the same registry with today's ECDSA signatures, where an
+          attacker holds the supplier's classical key. Then 600 more against the live registry, judged by QoreChain's own
+          pqcVerify.{" "}
           <a href="https://github.com/tomcode1000/lien/blob/master/docs/EVAL.md">How it was measured</a>
         </p>
+      </div>
+      <div className="live-strip">
+        <span className="dot" />
+        <span>
+          Live testnet: <b>0 of 500</b> forged pledges and fake invoices accepted by QoreChain's pqcVerify. <b>100 of 100</b> real
+          ones accepted.
+        </span>
+        <a href="https://github.com/tomcode1000/lien/blob/master/docs/runs/2026-12-02-live-fuzz.json">Run record</a>
       </div>
       <div className="stats" ref={ref}>
         {stats.map((s) => (
@@ -194,14 +204,14 @@ function Evidence() {
               <div className="stat-side">
                 <span className="stat-num dimnum">
                   <CountUp to={s.ecdsa} run={seen} />
-                  <span className="of">/50</span>
+                  <span className="of">/1,000</span>
                 </span>
                 <span className="stat-who">ECDSA</span>
               </div>
               <div className="stat-side">
                 <span className={`stat-num ${s.good === "low" ? "goodnum" : "goodnum"}`}>
                   <CountUp to={s.lien} run={seen} />
-                  <span className="of">/50</span>
+                  <span className="of">/1,000</span>
                 </span>
                 <span className="stat-who">Lien</span>
               </div>
@@ -683,7 +693,49 @@ function UseIt() {
 }
 
 // ---------------------------------------------------------------------------------------
+function OpenApp() {
+  const steps = [
+    { icon: <Store size={18} strokeWidth={1.5} />, who: "Supplier", what: "Pledge an invoice to one lender and get a link for your customer." },
+    { icon: <UserCheck size={18} strokeWidth={1.5} />, who: "Customer", what: "Open the link, read the invoice, confirm you owe it." },
+    { icon: <Landmark size={18} strokeWidth={1.5} />, who: "Lender", what: "Open the next link. All checks green: fund the advance." },
+  ];
+  return (
+    <section className="section" id="use">
+      <div className="open-app">
+        <div>
+          <h2>Finance an invoice yourself</h2>
+          <p>Three people, three signatures in QoreX, linked by shareable links. The lender's transaction checks all of it.</p>
+          <a className="btn primary" href="#/app">
+            Open the app <ArrowUpRight size={15} strokeWidth={2} />
+          </a>
+        </div>
+        <ol className="who">
+          {steps.map((s) => (
+            <li key={s.who}>
+              <span className="icon-circle">{s.icon}</span>
+              <span>
+                <b>{s.who}</b>
+                {s.what}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 export function App() {
+  const [hash, setHash] = useState(() => (typeof location !== "undefined" ? location.hash : ""));
+  useEffect(() => {
+    const on = () => {
+      setHash(location.hash);
+      if (location.hash.startsWith("#/app")) window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  if (hash.startsWith("#/app")) return <LienApp route={parseRoute(hash)} />;
   return (
     <>
       <div className="nav-wrap">
@@ -696,10 +748,10 @@ export function App() {
             <a href="#check">Check an invoice</a>
             <a href="#evidence">Evidence</a>
             <a href="#recorded">Testnet run</a>
-            <a href="#use">Finance one</a>
+            <a href="https://github.com/tomcode1000/lien">GitHub</a>
           </nav>
-          <a className="btn primary sm" href="https://github.com/tomcode1000/lien">
-            <Github size={14} strokeWidth={2} /> Source
+          <a className="btn primary sm" href="#/app">
+            Open the app <ArrowUpRight size={14} strokeWidth={2} />
           </a>
         </header>
       </div>
@@ -745,7 +797,7 @@ export function App() {
         <Checker />
         <Evidence />
         <Recorded />
-        <UseIt />
+        <OpenApp />
       </main>
 
       <footer className="footer">
