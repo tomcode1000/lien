@@ -1,15 +1,18 @@
 {
-  "name": "contracts",
+  "name": "lien-contracts",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "A Hardhat 3 project for the QoreChain EVM, with a helper that opens the EVM authorisation window.",
+  "description": "Lien: an invoice can be financed once. Post-quantum invoice-financing registry on QoreChain.",
   "scripts": {
     "build": "hardhat build",
     "test": "hardhat test",
     "window": "tsx --env-file=.env scripts/window.ts",
-    "deploy:testnet": "hardhat ignition deploy ignition/modules/Counter.ts --network qorechainTestnet",
-    "typecheck": "tsc --noEmit"
+    "deploy:testnet": "tsx scripts/live.ts deploy",
+    "typecheck": "tsc --noEmit",
+    "demo": "hardhat run scripts/demo-local.ts",
+    "eval": "hardhat run eval/run-eval.ts",
+    "live": "tsx scripts/live.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "^0.39.0",
