@@ -1,5 +1,5 @@
 import { ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
-import { bytesToHex, hexToBytes, type Hex } from "viem";
+import { bytesToHex, hexToBytes, keccak256, toHex, type Hex } from "viem";
 
 export const PQC_VERIFY = "0x0000000000000000000000000000000000000a01" as const;
 export const PQC_KEY_STATUS = "0x0000000000000000000000000000000000000a02" as const;
@@ -25,4 +25,11 @@ export function pqCheck(publicKey: Hex, signature: Hex, message: Hex): boolean {
   } catch {
     return false;
   }
+}
+
+/** ML-DSA-87 key from a unique 32-byte seed derived from a label (no collisions across labels). */
+export function pqKeyFrom(label: string): PqKey {
+  const seed = hexToBytes(keccak256(toHex(label)));
+  const kp = ml_dsa87.keygen(seed);
+  return { publicKey: bytesToHex(kp.publicKey), secretKey: kp.secretKey };
 }

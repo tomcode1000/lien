@@ -22,7 +22,7 @@ import { network } from "hardhat";
 import { keccak256, parseEther, toHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-import { PQC_KEY_STATUS, PQC_VERIFY, pqCheck, pqKey, pqSign, type PqKey } from "../test/helpers.js";
+import { PQC_KEY_STATUS, PQC_VERIFY, pqCheck, pqKeyFrom, pqSign, type PqKey } from "../test/helpers.js";
 
 const N = Number(process.env.EVAL_N ?? 50);
 const SEED = 20261202;
@@ -45,9 +45,9 @@ await networkHelpers.setCode(PQC_KEY_STATUS, (await publicClient.getCode({ addre
 const verifier = await viem.getContractAt("MockPqcVerify", PQC_VERIFY);
 const keyStatus = await viem.getContractAt("MockPqcKeyStatus", PQC_KEY_STATUS);
 
-const customerKey = pqKey(250);
-const attackerKey = pqKey(251);
-const rotatedKey = pqKey(252);
+const customerKey = pqKeyFrom("eval-customer");
+const attackerKey = pqKeyFrom("eval-attacker");
+const rotatedKey = pqKeyFrom("eval-rotated");
 await keyStatus.write.setKey([customer.account.address, true, 1, customerKey.publicKey, true]);
 const now = BigInt((await publicClient.getBlock()).timestamp);
 
@@ -80,7 +80,7 @@ const FAKES = [
 
 for (let i = 0; i < N; i++) {
   const ecdsa = privateKeyToAccount(keccak256(toHex(`supplier-ecdsa-${i}`)));
-  const supplierKey = pqKey(i + 1);
+  const supplierKey = pqKeyFrom(`eval-supplier-${i}`);
   await funders[i % funders.length].sendTransaction({ to: ecdsa.address, value: parseEther("12") });
   await keyStatus.write.setKey([ecdsa.address, true, 1, supplierKey.publicKey, true]);
   const inv = { debtor: customer.account.address, number: `INV-${1000 + i}`, amount: FACE, dueDate: now + 90n * 86400n };
