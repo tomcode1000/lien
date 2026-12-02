@@ -429,9 +429,12 @@ contract LienRegistry {
         (bool ok, bytes memory ret) = PQC_VERIFY.staticcall(
             abi.encodeWithSignature("pqcVerify(bytes,bytes,bytes)", pubkey, signature, signedBytes(text))
         );
-        // An inactive precompile answers success with empty data: treat that as a failure.
-        if (!ok || ret.length < 32) revert PrecompileInactive();
-        if (!abi.decode(ret, (bool))) revert BadSignature();
+        // An inactive precompile answers success with empty data, and anything other than one
+        // ABI-encoded bool is unexpected: both are failures (QCAI Stage 1, finding 3).
+        if (!ok || ret.length != 32) revert PrecompileInactive();
+        uint256 word = abi.decode(ret, (uint256));
+        if (word > 1) revert PrecompileInactive();
+        if (word == 0) revert BadSignature();
     }
 
     function _provenKey(address account) internal view returns (bytes memory pubkey) {
