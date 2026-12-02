@@ -201,3 +201,4 @@ textarea.packet { font-family: var(--mono); font-size: 11px; height: 84px; resiz
   .window-bar .query-dim, .foot-keys { display: none; }
   .meta { font-size: 11px; }
 }
+.cite { font-size: 0.6em; vertical-align: super; color: var(--smoke); margin-left: 2px; text-decoration: none !important; }

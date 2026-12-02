@@ -602,7 +602,11 @@ export function App() {
           </a>
           <h1>Finance an invoice once.</h1>
           <p className="lede">
-            Lenders lose millions to invoices that are fake or financed twice. Lien moves a lender's money only when the
+            Lenders lose millions to invoices that are fake or financed twice
+            <a className="cite" href="https://github.com/tomcode1000/lien/blob/master/docs/REFERENCES.md" title="Sources">
+              [1]
+            </a>
+            . Lien moves a lender's money only when the
             supplier pledged it, the customer confirmed it, and no one financed it before.
           </p>
           <div className="hero-actions">
@@ -613,7 +617,11 @@ export function App() {
               See the testnet run
             </a>
           </div>
-          <div className="meta">ML-DSA-87 signatures | checked by pqcVerify | 69 tests | qorechain-diana</div>
+          <div className="meta">
+            ML-DSA-87 signatures | checked by pqcVerify |{" "}
+            <a href="https://github.com/tomcode1000/lien/blob/master/docs/TESTS.md">69 tests</a> |{" "}
+            <a href={addrUrl(LIEN)}>qorechain-diana</a>
+          </div>
           <HeroWindow />
         </div>
       </div>
