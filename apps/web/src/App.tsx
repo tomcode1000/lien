@@ -322,7 +322,7 @@ function ThreeChecks() {
   ];
   const [ref, seen] = useInView<HTMLDivElement>(0.4);
   return (
-    <section className="section">
+    <section className="section" id="how">
       <div className="section-head">
         <h2>Three checks, one transaction</h2>
         <p>The lender's money moves only if all three pass. QoreChain checks every signature on chain with pqcVerify.</p>
@@ -436,6 +436,13 @@ export function App() {
     };
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
+  }, []);
+  // A link such as /#evidence: the section only exists after React renders, so scroll to it then.
+  useEffect(() => {
+    const id = location.hash.slice(1);
+    if (!id || id.startsWith("/")) return;
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView(), 250);
+    return () => clearTimeout(t);
   }, []);
   if (hash.startsWith("#/app")) return <LienApp route={parseRoute(hash)} />;
   return (

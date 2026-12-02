@@ -57,12 +57,14 @@ const windowHint = (e: any) => {
 // ---------------------------------------------------------------------------------------
 // Routing: #/app, #/app/pledge, #/app/confirm?p=…, #/app/fund?p=…, #/app/check
 
-export type Route = { page: "dashboard" | "pledge" | "confirm" | "fund" | "check"; packet?: string };
+export type Route = { page: "dashboard" | "pledge" | "confirm" | "fund" | "check"; packet?: string; inv?: string };
 export function parseRoute(hash: string): Route {
   const [path, query] = hash.replace(/^#/, "").split("?");
   const page = (path.split("/")[2] || "dashboard") as Route["page"];
-  const p = new URLSearchParams(query ?? "").get("p") ?? undefined;
-  return { page: ["dashboard", "pledge", "confirm", "fund", "check"].includes(page) ? page : "dashboard", packet: p };
+  const q = new URLSearchParams(query ?? "");
+  const p = q.get("p") ?? undefined;
+  const inv = q.get("inv") ?? undefined;
+  return { page: ["dashboard", "pledge", "confirm", "fund", "check"].includes(page) ? page : "dashboard", packet: p, inv };
 }
 const linkTo = (page: Route["page"], packet?: string) => `#/app/${page}${packet ? `?p=${encodeURIComponent(packet)}` : ""}`;
 const absolute = (hash: string) => `${location.origin}${location.pathname}${hash}`;
@@ -470,13 +472,19 @@ function Fund({ packet }: { packet?: string }) {
 // ---------------------------------------------------------------------------------------
 // Check (anyone)
 
-function Check() {
+function Check({ inv }: { inv?: string }) {
   const run = RUN as any;
   const [f, setF] = useState({ debtor: run.accounts.customer.evm as string, number: "INV-5001", amount: "2", due: in30Days() });
   const [res, setRes] = useState<{ f: FinancingView | null; cheat?: boolean; id: Hex } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value.trim() });
+  // #/app/check?inv=INV-4472 opens with an invoice from the testnet run already checked
+  useEffect(() => {
+    const id = inv && run.invoices[inv];
+    if (id) go(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inv]);
   const go = async (id?: Hex) => {
     setBusy(true); setMsg(""); setRes(null);
     try {
@@ -588,7 +596,7 @@ export function LienApp({ route }: { route: Route }) {
         </div>
         <div className="content">
           {route.page === "dashboard" && <Dashboard />}
-          {route.page === "check" && <Check />}
+          {route.page === "check" && <Check inv={route.inv} />}
           {route.page === "pledge" && <Pledge />}
           {route.page === "confirm" && <Confirm packet={route.packet} />}
           {route.page === "fund" && <Fund packet={route.packet} />}
