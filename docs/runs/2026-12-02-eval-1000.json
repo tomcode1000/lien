@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-02T15:18:18.106Z",
+  "cases_per_group": 1000,
+  "seed": 20261202,
+  "threat_model": "attacker holds the honest supplier's ECDSA private key (as a quantum computer would recover it), their own ML-DSA-87 key and copies of every real pledge and confirmation; not the supplier's or customer's ML-DSA-87 secret keys",
+  "verifier": "real ML-DSA-87 signatures over the QoreX signArbitrary bytes (noble post-quantum); local stand-in for 0x0a01 accepts exactly what noble verifies",
+  "classic_ecdsa": {
+    "honest_suppliers_framed": 1000,
+    "fake_invoices_funded": 1000,
+    "real_double_pledges_caught": 1000
+  },
+  "lien_ml_dsa_87": {
+    "honest_suppliers_framed": 0,
+    "fake_invoices_funded": 0,
+    "real_double_pledges_caught": 1000,
+    "framing_by_kind": {
+      "attacker's own ML-DSA key on both pledges": {
+        "cases": 100,
+        "succeeded": 0
+      },
+      "one real pledge + one pledge signed by the attacker's key": {
+        "cases": 100,
+        "succeeded": 0
+      },
+      "real pledge with the lender rewritten": {
+        "cases": 100,
+        "succeeded": 0
+      },
+      "real pledge with the advance rewritten": {
+        "cases": 100,
+        "succeeded": 0
+      },
+      "real pledges signed for another registry": {
+        "cases": 100,
+        "succeeded": 0
+      },
+      "real pledges signed for another chain (mainnet prefix)": {
+        "cases": 100,
+        "succeeded": 0
+      },
+      "pledges signed with a key registered after the deposit": {
+        "cases": 100,
+        "succeeded": 0
+      },
+      "real signature with one random byte flipped": {
+        "cases": 100,
+        "succeeded": 0
+      },
+      "real signature truncated": {
+        "cases": 100,
+        "succeeded": 0
+      },
+      "real signature with extra bytes appended": {
+        "cases": 100,
+        "succeeded": 0
+      }
+    },
+    "fake_by_kind": {
+      "no customer confirmation": {
+        "cases": 200,
+        "succeeded": 0
+      },
+      "confirmation signed by the supplier's own key": {
+        "cases": 200,
+        "succeeded": 0
+      },
+      "confirmation from the attacker's ML-DSA key": {
+        "cases": 200,
+        "succeeded": 0
+      },
+      "real confirmation of a different invoice": {
+        "cases": 200,
+        "succeeded": 0
+      },
+      "'customer' account with no registered key": {
+        "cases": 200,
+        "succeeded": 0
+      }
+    },
+    "real_by_kind": {
+      "second lender funds the same invoice": {
+        "cases": 500,
+        "succeeded": 500
+      },
+      "two off-chain pledges proven": {
+        "cases": 500,
+        "succeeded": 500
+      }
+    }
+  }
+}
