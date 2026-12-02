@@ -1,0 +1,674 @@
+%PDF-1.3
+%ºß¬à
+3 0 obj
+<</Type /Page
+/Parent 1 0 R
+/Resources 2 0 R
+/MediaBox [0 0 595.2799999999999727 841.8899999999999864]
+/Contents 4 0 R
+>>
+endobj
+4 0 obj
+<<
+/Length 8095
+>>
+stream
+0.5670000000000001 w
+0 G
+BT
+/F1 22 Tf
+25.2999999999999972 TL
+0.063 0.725 0.506 rg
+39.6850393700787407 785.1970866141732586 Td
+(QoreChain AI) Tj
+ET
+BT
+/F1 16 Tf
+18.3999999999999986 TL
+0.157 g
+39.6850393700787407 756.8506299212598378 Td
+(Security Audit Report) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.392 g
+39.6850393700787407 728.5041732283464171 Td
+(Generated: 12/2/2026, 4:58:23 AM) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.392 g
+39.6850393700787407 714.3309448818897636 Td
+(Contract Name: LienRegistry Stage 1) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.392 g
+39.6850393700787407 700.15771653543311 Td
+(Blockchain: ethereum) Tj
+ET
+0.78 G
+39.6850393700787407 685.9844881889763428 m
+555.5905511811024553 685.9844881889763428 l
+S
+BT
+/F1 12 Tf
+13.7999999999999989 TL
+0. g
+39.6850393700787407 657.6380314960629221 Td
+(Audit Overview) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0. g
+39.6850393700787407 629.291574803149615 Td
+(Overall Security Score: 72/100) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0. g
+39.6850393700787407 615.1183464566928478 Td
+(Risk Level: MEDIUM) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0. g
+39.6850393700787407 600.9451181102361943 Td
+(Quantum Readiness: not scored for this setting) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0. g
+39.6850393700787407 586.7718897637794271 Td
+(Total Vulnerabilities: 5) Tj
+ET
+BT
+/F1 12 Tf
+13.7999999999999989 TL
+0. g
+39.6850393700787407 544.2522047244094665 Td
+(Executive Summary) Tj
+ET
+BT
+/F1 10 Tf
+11.5 TL
+0.235 g
+39.6850393700787407 515.9057480314959321 Td
+(This contract implements a lien registry system for financing invoices using ML-DSA-87 signatures. While it includes) Tj
+T* (several security measures like reentrancy guards and access controls, there are medium-severity issues related to) Tj
+T* (access control, integer safety, and external interaction handling. The contract also has some gas optimization) Tj
+T* (opportunities and potential logic flaws around double pledge proving.) Tj
+ET
+0.78 G
+0.5670000000000001 w
+0.78 G
+0.5670000000000001 w
+0.06 0.73 0.51 rg
+0.78 G
+0. w
+0.06 0.73 0.51 rg
+40. 430.8663779527558404 107.2141310506034984 -21.4999999999999964 re
+f
+BT
+/F2 10 Tf
+11.5 TL
+1. g
+45. 417.3663779527558972 Td
+(Vulnerability) Tj
+ET
+0.06 0.73 0.51 rg
+0.78 G
+0. w
+0.06 0.73 0.51 rg
+147.2141310506034984 430.8663779527558404 48.6000000000000014 -21.4999999999999964 re
+f
+BT
+/F2 10 Tf
+11.5 TL
+1. g
+152.2141310506034699 417.3663779527558972 Td
+(Severity) Tj
+ET
+0.06 0.73 0.51 rg
+0.78 G
+0. w
+0.06 0.73 0.51 rg
+195.8141310506034927 430.8663779527558404 126.0847091050816999 -21.4999999999999964 re
+f
+BT
+/F2 10 Tf
+11.5 TL
+1. g
+200.8141310506034642 417.3663779527558972 Td
+(Location) Tj
+ET
+0.06 0.73 0.51 rg
+0.78 G
+0. w
+0.06 0.73 0.51 rg
+321.8988401556852068 430.8663779527558404 233.3811598444009405 -21.4999999999999964 re
+f
+BT
+/F2 10 Tf
+11.5 TL
+1. g
+326.89884015568515 417.3663779527558972 Td
+(Recommendation) Tj
+ET
+0.78 G
+0.5670000000000001 w
+0.96 g
+0.78 G
+0. w
+0.96 g
+40. 409.3663779527558404 107.2141310506034984 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+45. 396.71637795275592 Td
+(Missing Access Control) Tj
+T* (on Critical Functions) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+147.2141310506034984 409.3663779527558404 48.6000000000000014 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+152.2141310506034699 396.71637795275592 Td
+(HIGH) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+195.8141310506034927 409.3663779527558404 126.0847091050816999 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+200.8141310506034642 396.71637795275592 Td
+(LienRegistry.sol:275,) Tj
+T* (LienRegistry.sol:293) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+321.8988401556852068 409.3663779527558404 233.3811598444009405 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+326.89884015568515 396.71637795275592 Td
+(Add proper access control modifiers to ensure only) Tj
+T* (authorized parties can call these functions.) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+40. 378.6663779527558518 107.2141310506034984 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+45. 366.0163779527559313 Td
+(Potential Overflow in) Tj
+T* (`_forfeit` Function) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+147.2141310506034984 378.6663779527558518 48.6000000000000014 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+152.2141310506034699 366.0163779527559313 Td
+(MEDIUM) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+195.8141310506034927 378.6663779527558518 126.0847091050816999 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+200.8141310506034642 366.0163779527559313 Td
+(LienRegistry.sol:335) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+321.8988401556852068 378.6663779527558518 233.3811598444009405 -30.6999999999999993 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+326.89884015568515 366.0163779527559313 Td
+(Use safe math operations or add explicit checks to) Tj
+T* (handle odd numbers properly.) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+40. 347.9663779527558631 107.2141310506034984 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+45. 335.3163779527558859 Td
+(Unchecked Return) Tj
+T* (Values from) Tj
+T* (Precompiles) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+147.2141310506034984 347.9663779527558631 48.6000000000000014 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+152.2141310506034699 335.3163779527558859 Td
+(MEDIUM) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+195.8141310506034927 347.9663779527558631 126.0847091050816999 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+200.8141310506034642 335.3163779527558859 Td
+(LienRegistry.sol:350,) Tj
+T* (LienRegistry.sol:360) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+321.8988401556852068 347.9663779527558631 233.3811598444009405 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+326.89884015568515 335.3163779527558859 Td
+(Implement more robust validation of precompile return) Tj
+T* (values including checking for specific error codes or) Tj
+T* (status flags.) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+40. 306.9163779527557949 107.2141310506034984 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+45. 294.2663779527558745 Td
+(Unbounded Storage) Tj
+T* (Mapping Growth) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+147.2141310506034984 306.9163779527557949 48.6000000000000014 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+152.2141310506034699 294.2663779527558745 Td
+(LOW) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+195.8141310506034927 306.9163779527557949 126.0847091050816999 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+200.8141310506034642 294.2663779527558745 Td
+(LienRegistry.sol:105,) Tj
+T* (LienRegistry.sol:107,) Tj
+T* (LienRegistry.sol:110) Tj
+ET
+1. g
+0.78 G
+0. w
+1. g
+321.8988401556852068 306.9163779527557949 233.3811598444009405 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+326.89884015568515 294.2663779527558745 Td
+(Consider implementing limits or periodic cleanup) Tj
+T* (mechanisms for these mappings.) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+40. 265.8663779527557836 107.2141310506034984 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+45. 253.2163779527558063 Td
+(Front-Running) Tj
+T* (Vulnerability in Double) Tj
+T* (Pledge Proving) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+147.2141310506034984 265.8663779527557836 48.6000000000000014 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+152.2141310506034699 253.2163779527558063 Td
+(INFO) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+195.8141310506034927 265.8663779527557836 126.0847091050816999 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+200.8141310506034642 253.2163779527558063 Td
+(LienRegistry.sol:307) Tj
+ET
+0.96 g
+0.78 G
+0. w
+0.96 g
+321.8988401556852068 265.8663779527557836 233.3811598444009405 -41.0499999999999972 re
+f
+BT
+/F1 9 Tf
+10.3499999999999996 TL
+0.314 g
+326.89884015568515 253.2163779527558063 Td
+(Implement additional protections against front-running,) Tj
+T* (such as time-based delays or commitment schemes.) Tj
+ET
+0.78 G
+0.5670000000000001 w
+0.78 G
+0. w
+0.78 G
+0.5670000000000001 w
+0.78 G
+0.5670000000000001 w
+BT
+/F1 8 Tf
+9.1999999999999993 TL
+0.588 g
+227.5977952755905562 19.8427559055116944 Td
+(Page 1 of 1 - Powered by QoreChain AI) Tj
+ET
+endstream
+endobj
+1 0 obj
+<</Type /Pages
+/Kids [3 0 R ]
+/Count 1
+>>
+endobj
+5 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+6 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+7 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+8 0 obj
+<<
+/Type /Font
+/BaseFont /Helvetica-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+9 0 obj
+<<
+/Type /Font
+/BaseFont /Courier
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+10 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+11 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-Oblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+12 0 obj
+<<
+/Type /Font
+/BaseFont /Courier-BoldOblique
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+13 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Roman
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+14 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Bold
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+15 0 obj
+<<
+/Type /Font
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+16 0 obj
+<<
+/Type /Font
+/BaseFont /Times-BoldItalic
+/Subtype /Type1
+/Encoding /WinAnsiEncoding
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+17 0 obj
+<<
+/Type /Font
+/BaseFont /ZapfDingbats
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+18 0 obj
+<<
+/Type /Font
+/BaseFont /Symbol
+/Subtype /Type1
+/FirstChar 32
+/LastChar 255
+>>
+endobj
+2 0 obj
+<<
+/ProcSet [/PDF /Text /ImageB /ImageC /ImageI]
+/Font <<
+/F1 5 0 R
+/F2 6 0 R
+/F3 7 0 R
+/F4 8 0 R
+/F5 9 0 R
+/F6 10 0 R
+/F7 11 0 R
+/F8 12 0 R
+/F9 13 0 R
+/F10 14 0 R
+/F11 15 0 R
+/F12 16 0 R
+/F13 17 0 R
+/F14 18 0 R
+>>
+/XObject <<
+>>
+>>
+endobj
+19 0 obj
+<<
+/Producer (jsPDF 4.0.0)
+/CreationDate (D:20261202045823-05'00')
+>>
+endobj
+20 0 obj
+<<
+/Type /Catalog
+/Pages 1 0 R
+/OpenAction [3 0 R /FitH null]
+/PageLayout /OneColumn
+>>
+endobj
+xref
+0 21
+0000000000 65535 f 
+0000008299 00000 n 
+0000010116 00000 n 
+0000000015 00000 n 
+0000000152 00000 n 
+0000008356 00000 n 
+0000008481 00000 n 
+0000008611 00000 n 
+0000008744 00000 n 
+0000008881 00000 n 
+0000009004 00000 n 
+0000009133 00000 n 
+0000009265 00000 n 
+0000009401 00000 n 
+0000009529 00000 n 
+0000009656 00000 n 
+0000009785 00000 n 
+0000009918 00000 n 
+0000010020 00000 n 
+0000010364 00000 n 
+0000010450 00000 n 
+trailer
+<<
+/Size 21
+/Root 20 0 R
+/Info 19 0 R
+/ID [ <976F8EDC9AE0D09F2993B527B1BDABB3> <976F8EDC9AE0D09F2993B527B1BDABB3> ]
+>>
+startxref
+10554
+%%EOF
