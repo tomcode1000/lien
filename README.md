@@ -1,0 +1,112 @@
+# Lien: an invoice can be financed once
+
+[![CI](https://github.com/tomcode1000/lien/actions/workflows/ci.yml/badge.svg)](https://github.com/tomcode1000/lien/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/tomcode1000/lien/actions/workflows/codeql.yml/badge.svg)](https://github.com/tomcode1000/lien/actions/workflows/codeql.yml)
+[![tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/tomcode1000/lien/master/docs/assets/test-summary.json)](docs/assets/test-summary.json)
+![track](https://img.shields.io/badge/Build%20Before%20Q--Day-Post--Quantum%20dApp-3D36C9)
+![QoreChain](https://img.shields.io/badge/QoreChain-pqcVerify%20%C2%B7%20pqcKeyStatus%20%C2%B7%20EVM%20windows%20%C2%B7%20QoreX-111827)
+![network](https://img.shields.io/badge/live%20on-diana%20testnet%20(9800)-2e7d32)
+
+**Demo video:** link added at submission · **Live on testnet:** [`LienRegistry` 0xc8b0…8f33](https://explore.qore.network/address/0xc8b0bf68cd9e7441c075744fc84afc63ff298f33) · **Try it in one minute:** `cd contracts && npm ci && npm run demo`
+
+Built for [Build Before Q-Day](https://build.qorechain.io/), Post-Quantum dApp track.
+
+> A supplier who needs cash today borrows against an invoice its customer will pay next month.
+> The fraud that sinks lenders is the same invoice financed twice, or an invoice that was never
+> real. Lien lets a lender's money move **only if, in one transaction, the chain confirms the
+> supplier pledged it, the customer confirmed it, and it has never been financed before.**
+> Every signature is ML-DSA-87, so on Q-Day nobody can forge a pledge to frame an honest
+> supplier, and nobody can deny one they made.
+
+## For judges: every claim, with its evidence
+
+| Claim | Evidence |
+|---|---|
+| A lender's advance is accepted only with the supplier's ML-DSA-87 pledge, the customer's ML-DSA-87 confirmation and a never-financed invoice, all in one transaction | [`LienRegistry.fund`](contracts/contracts/LienRegistry.sol); live: [funding tx](https://explore.qore.network/tx/0xb6ad1597b6ae745198e1755b411b5b07974a65b56b5fb6191175d7f4bf1efe50) |
+| A **fake invoice** (confirmed by the supplier's own key instead of the customer's) is refused on chain | Live: [refused tx, `BadSignature`](https://explore.qore.network/tx/0x5e7482547f533581227d8a3c4834e8001369b1aa157f63a1a7eae8c6670e4fef); eval: **0 of 50** fake invoices funded |
+| A **double pledge** is caught: the second lender is refunded in the same transaction and the supplier's deposit pays both lenders | Live: [second funding proves it](https://explore.qore.network/tx/0x3d9a0e8e81f3f53e7d27ebaade6daba8ed5362150ec07a9e8ac716c4309e5a25), [lender A reclaims](https://explore.qore.network/tx/0x9f630461d89c7ce159cc2464030dfb031cc5a0673a56f3876ea845ecdf51828d); eval: **50 of 50** caught |
+| **Q-Day:** with ECDSA pledges, whoever recovers a supplier's key frames them and takes their deposit; with Lien's ML-DSA-87 pledges, the same forgery fails | Live: [ClassicLien loses the deposit](https://explore.qore.network/tx/0xac8420c6c9adae3a446ffe383b2b1080e9454ddabcefefa1a7283775ac46ac0b), [LienRegistry refuses](https://explore.qore.network/tx/0x86a94f37552801cf67085e5877fde44d978fe2c858128f96542def7b52b6ec04); eval: ECDSA **50 of 50** honest suppliers framed, Lien **0 of 50** ([EVAL.md](docs/EVAL.md)) |
+| Signatures are checked on chain by QoreChain's `pqcVerify` precompile, against keys read with `pqcKeyStatus` (registered **and** possession-proven), never keys the caller supplies | [`_verify`, `_provenKey`](contracts/contracts/LienRegistry.sol); tests "refuses a key without proof of possession", "refuses a public key other than the one pinned" |
+| What people sign is readable text in the exact QoreX `signArbitrary` format, bound to this registry and this chain | [`pledgeText`, `confirmText`, `signedBytes`](contracts/contracts/LienRegistry.sol); tests "...signed for another registry", "...for another chain (prefix binding)" |
+| Every account's EVM window is **scoped** to the two contracts; a transfer anywhere else is refused by the chain | [`scripts/live.ts windows`](contracts/scripts/live.ts); live run step 8 in [the run record](docs/runs/2026-12-02-live-demo.json) |
+| Demo accounts keep their ML-DSA-87 key in a **separate recovery code**, so a leaked private key alone gives no post-quantum key | [`scripts/live.ts`](contracts/scripts/live.ts) (`unifiedAccountFromSeed` with a `QRC1` code) |
+| Two-stage QCAI audit, every finding answered with a fix or a test | [AUDIT.md](docs/AUDIT.md), [Stage 1 report](docs/audit/2026-12-02-stage1-qcai.pdf) |
+| Tests for every rule, money path and failure path; CI and CodeQL on every push | [`contracts/test/`](contracts/test), [CI](.github/workflows/ci.yml), [CodeQL](.github/workflows/codeql.yml) |
+| The official starter is used and kept as generated | [`apps/web`](apps/web) (`create-qorechain-dapp -t viem-wagmi`), [`contracts`](contracts) (`create-qorechain-dapp -t hardhat`) |
+
+## Try it
+
+| You have | Do this | What you see |
+|---|---|---|
+| 10 seconds | Read [the recorded testnet run](docs/runs/2026-12-02-live-demo.json) or click the links above | Each step with its transaction on [explore.qore.network](https://explore.qore.network) |
+| 1 minute, Node 20+ | `cd contracts && npm ci && npm run demo` | The four acts below, on a local chain with real ML-DSA-87 signatures. No wallet, no tokens |
+| 5 minutes | `npm test`, then `npm run eval` | 69 tests, then 150 attack and fraud cases per registry |
+| Test QOR | `npx tsx scripts/live.ts keys` → fund the printed supplier → `fund`, `register`, `deploy`, `windows`, `demo` | The same run on the diana testnet, saved to `docs/runs/` |
+
+## The four acts
+
+1. **An honest invoice is financed.** The supplier signs *"I pledge invoice INV-4471 ... to lender A, advance 1 QOR"*. The customer signs *"I confirm I owe invoice INV-4471"*. Lender A funds it; the advance is held briefly so an earlier lender could still object, then released.
+2. **A fake invoice is refused.** The "confirmation" was signed by the supplier, not the customer: `BadSignature`, no money moves.
+3. **Q-Day.** An attacker has recovered the supplier's ECDSA key, as a quantum computer could from the public key every sender exposes. On `ClassicLien`, where pledges are ECDSA, two forged pledges take the honest supplier's deposit. On `LienRegistry` the same attack fails: the attacker cannot produce the supplier's ML-DSA-87 signature.
+4. **A real double pledge is caught.** The supplier pledges INV-4472 to two lenders. The second funding is refunded on the spot, the deposit is split between both lenders (20% burned so self-reporting never pays), and the first lender gets the held advance back. The supplier collects nothing.
+
+## Who it is for
+
+- **Lenders who advance cash against invoices** (factoring funds, fintech lenders, trade-finance desks). Today each one sits in its own silo and cannot see that an invoice was already financed elsewhere; the collapse of First Brands in 2025, investigated for receivables financed more than once, is the expensive version of that blind spot ([sources](docs/REFERENCES.md)).
+- **Honest small suppliers**, whose posted deposit and clean record let lenders trust them faster.
+
+Existing duplicate-financing registries are closed services for member banks. Lien is an open registry any lender can check, with evidence that stays valid after Q-Day.
+
+## How it works
+
+```
+supplier ──ML-DSA-87 pledge──┐
+customer ──ML-DSA-87 confirm─┼──► lender calls fund(...) with the advance
+                             │        │ pqcKeyStatus: supplier key = pinned, customer key registered + proven
+                             │        │ pqcVerify ×2 over "qorechain-msg-v1|qorechain-diana|<readable text>"
+                             │        │ fingerprint = hash(customer, number, amount, due date)
+                             │        ├─ never financed → record it, hold the advance
+                             │        └─ financed by another lender → refund, forfeit the deposit
+```
+
+- **Fingerprint, not the invoice.** The chain stores only a hash of the customer, invoice number, amount and due date. Lenders compute it from the invoice they are shown.
+- **Held advances.** An advance is held for a short period (10 minutes on testnet) so a lender holding an earlier signed pledge can prove it. The lender can release early.
+- **Money leaves a supplier only by ML-DSA-87 signature.** Earnings payouts and closing the account name the recipient in a signed message; a stolen classical key cannot redirect them.
+- **Fails closed.** An inactive or misbehaving precompile is treated as a failure, never as "valid".
+
+## What is live, and what is not
+
+- **Live on the diana testnet:** both contracts, five accounts with registered ML-DSA-87 keys, scoped EVM windows, and the whole four-act run ([record](docs/runs/2026-12-02-live-demo.json); the first run, before the audit fix, is kept as [v1](docs/runs/2026-12-02-live-demo-v1-pre-audit.json)).
+- **Simulated:** the people. Supplier, customer, lenders and attacker are our own test accounts, and the "recovered ECDSA key" is simply the demo supplier's key. Invoices are made up.
+- **Local:** `npm test`, `npm run demo` and `npm run eval` run on Hardhat's chain, where a stand-in at `0x…0a01` accepts exactly what the noble ML-DSA-87 verifier accepts. The signatures are real; the live run uses the real precompile.
+- **Not covered:** a supplier who simply never delivers, or a customer who later disputes a confirmed invoice. Those are credit risk, not double financing. A double pledge made with cash outside the contract is still proven (`proveDoublePledge`), but only the deposit backs it.
+
+## Track requirements (Post-Quantum dApp)
+
+| Requirement | Where |
+|---|---|
+| EVM dApp whose sensitive actions receive post-quantum protection | Pledges, confirmations, slashing, payouts and account closing all need ML-DSA-87 ([AUDIT.md](docs/AUDIT.md#where-the-post-quantum-checks-are)) |
+| Scoped EVM window | Every account's window lists only `LienRegistry` and `ClassicLien` as targets |
+| `pqcVerify` | `_verify` in `LienRegistry.sol` |
+| Two-stage QCAI audit | [AUDIT.md](docs/AUDIT.md) |
+| Foundry or Hardhat tests | Hardhat 3, [`contracts/test/`](contracts/test) |
+
+## Repository
+
+```
+contracts/            Hardhat 3 project (create-qorechain-dapp -t hardhat)
+  contracts/          LienRegistry.sol, LienText.sol, ClassicLien.sol (control group), test/MockPqc.sol
+  test/               LienRegistry.ts, ClassicLien.ts, AuditRegressions.ts
+  eval/run-eval.ts    150 cases per registry
+  scripts/            demo-local.ts, live.ts (testnet), treasury.ts, sweep.ts
+apps/web/             QoreX dApp (create-qorechain-dapp -t viem-wagmi)
+docs/                 AUDIT.md, EVAL.md, REFERENCES.md, audit/, runs/, assets/
+```
+
+## Credits
+
+Built on QoreChain's kits: `create-qorechain-dapp` (hardhat and viem-wagmi templates), `@qorechain/sdk` and `@qorechain/evm` (accounts, key registration, hybrid signing, EVM windows). ML-DSA-87 signing in scripts and tests uses [`@noble/post-quantum`](https://github.com/paulmillr/noble-post-quantum). Also Hardhat, viem and cosmjs. AI assistance is described in [AI_USAGE.md](AI_USAGE.md).
+
+Testnet only. Test QOR has no value. Not audited by humans: do not use with real funds.
+
+MIT licence.
