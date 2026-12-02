@@ -15,7 +15,7 @@ import {
   Store,
   UserCheck,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatEther, isAddress, type Address, type Hex } from "viem";
 import { useAccount, useWriteContract } from "wagmi";
 
@@ -52,7 +52,42 @@ const ICON = { size: 16, strokeWidth: 1.75 } as const;
 // ---------------------------------------------------------------------------------------
 // Hero: the product as a window, checking a real invoice from the testnet run
 
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** True once the element has scrolled into view (and stays true). */
+function useInView<T extends HTMLElement>(threshold = 0.35) {
+  const ref = useRef<T>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen) return;
+    if (reducedMotion() || typeof IntersectionObserver === "undefined") return setSeen(true);
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setSeen(true), { threshold });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen, threshold]);
+  return [ref, seen] as const;
+}
+
+const QUERY = "INV-4472";
+/** The hero sequence: type the invoice, resolve each check, land on the finding, show the verdict. */
+function useHeroSequence() {
+  const [t, setT] = useState(() => (reducedMotion() ? 99 : 0));
+  useEffect(() => {
+    if (t >= 99) return;
+    // 0-8 typing, then each check takes two ticks (checking -> resolved), then highlight and verdict
+    const delay = t < QUERY.length ? 85 : t === QUERY.length ? 380 : 420;
+    const id = setTimeout(() => setT((x) => (x >= QUERY.length + 8 ? 99 : x + 1)), t === 0 ? 700 : delay);
+    return () => clearTimeout(id);
+  }, [t]);
+  const typed = QUERY.slice(0, Math.min(t, QUERY.length));
+  const k = Math.max(0, t - QUERY.length); // steps after typing
+  const rowState = (i: number): "hidden" | "checking" | "done" => (k > i * 2 + 1 || t >= 99 ? "done" : k > i * 2 ? "checking" : "hidden");
+  return { typed, done: t >= QUERY.length, rowState, highlight: k >= 7 || t >= 99, verdict: k >= 8 || t >= 99 };
+}
+
 function HeroWindow() {
+  const seq = useHeroSequence();
   const rows: { icon: ReactNode; title: string; detail: string; badge: ReactNode; active?: boolean }[] = [
     {
       icon: <FileSignature {...ICON} />,
@@ -75,27 +110,33 @@ function HeroWindow() {
     },
   ];
   return (
-    <div className="window" aria-label="Lien checking invoice INV-4472">
+    <div className="window hero-window" aria-label="Lien checking invoice INV-4472: pledge valid, confirmation valid, earlier financing found">
       <div className="window-bar">
         <Search size={18} strokeWidth={1.75} className="dim" />
-        <span className="query">INV-4472</span>
-        <span className="query-dim">from supplier 0x705f…d76a, 1 QOR advance</span>
+        <span className="query">
+          {seq.typed}
+          {!seq.done && <span className="caret" />}
+        </span>
+        <span className={seq.done ? "query-dim show" : "query-dim"}>from supplier 0x705f…d76a, 1 QOR advance</span>
         <span className="kbd">Lien</span>
       </div>
       <div className="window-list">
         <div className="list-label">Checks</div>
-        {rows.map((r) => (
-          <div key={r.title} className={r.active ? "item active" : "item"}>
-            <span className="icon-circle">{r.icon}</span>
-            <span className="item-text">
-              <span className="item-title">{r.title}</span>
-              <span className="item-detail">{r.detail}</span>
-            </span>
-            {r.badge}
-          </div>
-        ))}
+        {rows.map((r, i) => {
+          const s = seq.rowState(i);
+          return (
+            <div key={r.title} className={`item ${s} ${r.active && seq.highlight ? "active" : ""}`}>
+              <span className="icon-circle">{r.icon}</span>
+              <span className="item-text">
+                <span className="item-title">{r.title}</span>
+                <span className="item-detail">{r.detail}</span>
+              </span>
+              {s === "done" ? r.badge : <span className="badge checking"><span className="spin" /> Checking</span>}
+            </div>
+          );
+        })}
       </div>
-      <div className="window-foot">
+      <div className={seq.verdict ? "window-foot show" : "window-foot"}>
         <span className="verdict-inline">
           <ShieldAlert size={15} strokeWidth={1.75} /> Pledged twice. Lender B refunded, deposit split.
         </span>
@@ -104,6 +145,72 @@ function HeroWindow() {
         </span>
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------
+// Evidence: the eval numbers, counted up when they scroll into view
+
+function CountUp({ to, run }: { to: number; run: boolean }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!run) return;
+    if (reducedMotion()) return setN(to);
+    let raf = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / 1100);
+      setN(Math.round(to * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [run, to]);
+  return <>{n}</>;
+}
+
+function Evidence() {
+  const [ref, seen] = useInView<HTMLDivElement>(0.3);
+  const stats = [
+    { label: "Honest suppliers framed by forged pledges", ecdsa: 50, lien: 0, good: "low" },
+    { label: "Fake invoices funded", ecdsa: 50, lien: 0, good: "low", note: "ECDSA version has no customer check" },
+    { label: "Real double pledges caught", ecdsa: 50, lien: 50, good: "high" },
+  ];
+  return (
+    <section className="section" id="evidence">
+      <div className="section-head">
+        <h2>Measured, not claimed</h2>
+        <p>
+          150 attack and fraud cases against Lien and against the same registry with today's ECDSA signatures, where an attacker
+          holds the supplier's classical key.{" "}
+          <a href="https://github.com/tomcode1000/lien/blob/master/docs/EVAL.md">How it was measured</a>
+        </p>
+      </div>
+      <div className="stats" ref={ref}>
+        {stats.map((s) => (
+          <div key={s.label} className="stat">
+            <div className="stat-label">{s.label}</div>
+            <div className="stat-pair">
+              <div className="stat-side">
+                <span className="stat-num dimnum">
+                  <CountUp to={s.ecdsa} run={seen} />
+                  <span className="of">/50</span>
+                </span>
+                <span className="stat-who">ECDSA</span>
+              </div>
+              <div className="stat-side">
+                <span className={`stat-num ${s.good === "low" ? "goodnum" : "goodnum"}`}>
+                  <CountUp to={s.lien} run={seen} />
+                  <span className="of">/50</span>
+                </span>
+                <span className="stat-who">Lien</span>
+              </div>
+            </div>
+            {s.note && <div className="stat-note">{s.note}</div>}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -239,16 +346,20 @@ function ThreeChecks() {
       text: "The registry holds each invoice's fingerprint. A second lender's money comes straight back.",
     },
   ];
+  const [ref, seen] = useInView<HTMLDivElement>(0.4);
   return (
     <section className="section">
       <div className="section-head">
         <h2>Three checks, one transaction</h2>
         <p>The lender's money moves only if all three pass. QoreChain checks every signature on chain with pqcVerify.</p>
       </div>
-      <div className="cards3">
-        {items.map((it) => (
-          <div key={it.title} className="feature">
-            <span className="icon-circle lg">{it.icon}</span>
+      <div className={seen ? "cards3 flowline in" : "cards3 flowline"} ref={ref}>
+        <span className="rail" aria-hidden="true">
+          <span className="rail-fill" />
+        </span>
+        {items.map((it, i) => (
+          <div key={it.title} className="feature" style={{ ["--i" as any]: i }}>
+            <span className="icon-circle lg node">{it.icon}</span>
             <h3>{it.title}</h3>
             <p>{it.text}</p>
           </div>
@@ -262,6 +373,8 @@ function ThreeChecks() {
 function Recorded() {
   const acts: Record<string, any[]> = {};
   for (const s of run.steps) (acts[s.act] ??= []).push(s);
+  const [ref, seen] = useInView<HTMLDivElement>(0.15);
+  let k = 0;
   return (
     <section className="section" id="recorded">
       <div className="section-head">
@@ -271,7 +384,7 @@ function Recorded() {
           were sent as real transactions too, so you can open every one.
         </p>
       </div>
-      <div className="cards2">
+      <div className={seen ? "cards2 log in" : "cards2 log"} ref={ref}>
         {Object.entries(acts).map(([act, steps]) => {
           const [n, ...title] = act.split(". ");
           return (
@@ -282,7 +395,7 @@ function Recorded() {
               </div>
               <ul>
                 {steps.map((s: any, i: number) => (
-                  <li key={i}>
+                  <li key={i} style={{ ["--d" as any]: `${(k++) * 90}ms` }}>
                     {s.ok ? <CircleCheck {...ICON} className="ok" /> : <CircleX {...ICON} className="no" />}
                     <span className="step-text">
                       {s.step}
@@ -581,6 +694,7 @@ export function App() {
           </a>
           <nav className="links">
             <a href="#check">Check an invoice</a>
+            <a href="#evidence">Evidence</a>
             <a href="#recorded">Testnet run</a>
             <a href="#use">Finance one</a>
           </nav>
@@ -629,6 +743,7 @@ export function App() {
       <main className="wrap">
         <ThreeChecks />
         <Checker />
+        <Evidence />
         <Recorded />
         <UseIt />
       </main>
