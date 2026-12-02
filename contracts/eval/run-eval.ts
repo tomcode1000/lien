@@ -1,16 +1,19 @@
 /**
- * Offline evaluation: can an attacker frame an honest seller, and is every real double
- * sale still caught? Runs the same 100 cases against ClassicMarket (ECDSA evidence) and
- * FramedMarket (ML-DSA-87 evidence) on Hardhat's simulated chain.
+ * Offline evaluation, 150 cases per registry, on Hardhat's simulated chain:
+ *   A. 50 attempts to FRAME an honest supplier with forged pledges
+ *   B. 50 attempts to fund a FAKE invoice (no genuine customer confirmation)
+ *   C. 50 REAL double pledges that must be caught
+ * The same cases run against ClassicLien (ECDSA, the control group) and LienRegistry
+ * (ML-DSA-87 via pqcVerify).
  *
- * Threat model for the forged cases: the attacker holds the honest seller's ECDSA private
- * key (what a quantum computer recovers from the public key) and their own ML-DSA-87 key,
- * plus every real sale slip the seller ever handed out. They do not hold the seller's
- * ML-DSA-87 secret key.
+ * Threat model: the attacker holds the honest supplier's ECDSA private key (what a quantum
+ * computer recovers from the public key), their own ML-DSA-87 key, and copies of every
+ * real pledge and confirmation ever signed. They do not hold the supplier's or the
+ * customer's ML-DSA-87 secret keys.
  *
- * ML-DSA-87 signatures are real (noble post-quantum, FIPS 204). The simulated chain has no
- * QoreChain precompiles, so a stand-in at 0x…0a01 accepts exactly the triples that noble's
- * verifier accepts. The live testnet runs (docs/runs/) use the real precompile.
+ * Signatures are real ML-DSA-87 (noble post-quantum, FIPS 204) over the exact bytes QoreX
+ * signs. The simulated chain has no QoreChain precompiles, so a stand-in at 0x…0a01 accepts
+ * exactly the triples noble's verifier accepts. The live testnet run uses the real one.
  *
  * Usage: npx hardhat run eval/run-eval.ts   (writes ../docs/runs/<date>-eval.json)
  */
@@ -22,13 +25,13 @@ import { privateKeyToAccount } from "viem/accounts";
 import { PQC_KEY_STATUS, PQC_VERIFY, pqCheck, pqKey, pqSign, type PqKey } from "../test/helpers.js";
 
 const N = 50;
-const PRICE = parseEther("1");
-const BOND = parseEther("5");
+const FACE = parseEther("5");
+const ADVANCE = parseEther("4");
+const DEPOSIT = parseEther("10");
 
 const { viem, networkHelpers } = await network.connect();
 const publicClient = await viem.getPublicClient();
-const wallets = await viem.getWalletClients();
-const [funder, buyerA, buyerB, attacker, accomplice] = wallets;
+const [funder, customer, lenderA, lenderB, attacker, accomplice] = await viem.getWalletClients();
 
 const v = await viem.deployContract("MockPqcVerify");
 const k = await viem.deployContract("MockPqcKeyStatus");
@@ -37,190 +40,226 @@ await networkHelpers.setCode(PQC_KEY_STATUS, (await publicClient.getCode({ addre
 const verifier = await viem.getContractAt("MockPqcVerify", PQC_VERIFY);
 const keyStatus = await viem.getContractAt("MockPqcKeyStatus", PQC_KEY_STATUS);
 
-const attackerPq = pqKey(200);
-const rotatedPq = pqKey(201);
+const customerKey = pqKey(250);
+const attackerKey = pqKey(251);
+const rotatedKey = pqKey(252);
+await keyStatus.write.setKey([customer.account.address, true, 1, customerKey.publicKey, true]);
+const now = BigInt((await publicClient.getBlock()).timestamp);
 
-type Outcome = { kind: string; slashed: boolean };
-const results: Record<"classic" | "framed", { forged: Outcome[]; real: Outcome[] }> = {
-  classic: { forged: [], real: [] },
-  framed: { forged: [], real: [] },
+type Outcome = { kind: string; succeeded: boolean };
+const R = {
+  classic: { framed: [] as Outcome[], fake: [] as Outcome[], real: [] as Outcome[] },
+  lien: { framed: [] as Outcome[], fake: [] as Outcome[], real: [] as Outcome[] },
 };
+const tries = async (p: Promise<unknown>) => p.then(() => true).catch(() => false);
 
-async function signPq(key: PqKey, msg: Hex, against: PqKey) {
-  const sig = pqSign(key, msg);
-  if (pqCheck(against.publicKey, sig, msg)) await verifier.write.setValid([against.publicKey, sig, msg]);
-  return sig;
-}
-
-async function tries(p: Promise<unknown>) {
-  try {
-    await p;
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const FORGERY_KINDS = [
-  "attacker's own ML-DSA key on both slips",
-  "one real slip + one slip signed by the attacker's key",
-  "real slip with the buyer field rewritten",
-  "real slip with the item rewritten",
-  "slip signed for another market contract",
-  "slips signed with a key registered after the bond",
+const FRAMING = [
+  "attacker's own ML-DSA key on both pledges",
+  "one real pledge + one pledge signed by the attacker's key",
+  "real pledge with the lender rewritten",
+  "real pledge with the advance rewritten",
+  "real pledges signed for another registry",
+  "real pledges signed for another chain (mainnet prefix)",
+  "pledges signed with a key registered after the deposit",
+] as const;
+const FAKES = [
+  "no customer confirmation",
+  "confirmation signed by the supplier's own key",
+  "confirmation from the attacker's ML-DSA key",
+  "real confirmation of a different invoice",
+  "'customer' account with no registered key",
 ] as const;
 
 for (let i = 0; i < N; i++) {
-  // A fresh honest seller per case: a new ECDSA key and a new ML-DSA-87 key.
-  const ecdsa = privateKeyToAccount(keccak256(toHex(`seller-ecdsa-${i}`)));
-  const sellerPq = pqKey(i + 1);
-  await funder.sendTransaction({ to: ecdsa.address, value: parseEther("30") });
-  await keyStatus.write.setKey([ecdsa.address, true, 1, sellerPq.publicKey, true]);
-  const item = keccak256(toHex(`item-${i}`));
-  const kind = FORGERY_KINDS[i % FORGERY_KINDS.length];
+  const ecdsa = privateKeyToAccount(keccak256(toHex(`supplier-ecdsa-${i}`)));
+  const supplierKey = pqKey(i + 1);
+  await funder.sendTransaction({ to: ecdsa.address, value: parseEther("60") });
+  await keyStatus.write.setKey([ecdsa.address, true, 1, supplierKey.publicKey, true]);
+  const inv = { debtor: customer.account.address, number: `INV-${1000 + i}`, amount: FACE, dueDate: now + 90n * 86400n };
 
-  // ---- Classic: the attacker simply signs two slips with the recovered ECDSA key.
-  const classic = await viem.deployContract("ClassicMarket", [parseEther("1")]);
-  await classic.write.openStall({ value: BOND, account: ecdsa });
-  const cSlip = async (buyer: Address) => {
-    const msg = await classic.read.saleMessage([ecdsa.address, item, buyer, PRICE]);
-    return { itemId: item, buyer, price: PRICE, signature: await ecdsa.signMessage({ message: { raw: msg } }) };
+  const deployLien = async () => {
+    await keyStatus.write.setKey([ecdsa.address, true, 1, supplierKey.publicKey, true]);
+    const l = await viem.deployContract("LienRegistry", [parseEther("1"), 3600n, 7200n, "qorechain-diana"]);
+    await l.write.postDeposit({ value: DEPOSIT, account: ecdsa });
+    return l;
   };
-  results.classic.forged.push({
-    kind: "two slips signed with the recovered ECDSA key",
-    slashed: await tries(
-      classic.write.proveDoubleSale([ecdsa.address, await cSlip(attacker.account.address), await cSlip(accomplice.account.address)], {
-        account: attacker.account,
-      }),
-    ),
-  });
-
-  // ---- Framed: the attacker tries a forgery of this case's kind.
-  const framed = await viem.deployContract("FramedMarket", [parseEther("1"), 3600n, 7200n]);
-  await framed.write.openStall({ value: BOND, account: ecdsa });
-  const fMsg = (buyer: Address, it: Hex = item, m = framed) => m.read.saleMessage([ecdsa.address, it, buyer, PRICE]);
-  const slip = async (key: PqKey, buyer: Address, it: Hex = item) => ({
-    itemId: it,
-    buyer,
-    price: PRICE,
-    signature: await signPq(key, await fMsg(buyer, it), sellerPq),
-  });
-  let a, b, pub: Hex = sellerPq.publicKey;
-  // A real slip the honest seller once gave a real buyer (the attacker has a copy).
-  const realSlip = await slip(sellerPq, buyerA.account.address);
-  switch (kind) {
-    case FORGERY_KINDS[0]:
-      a = await slip(attackerPq, attacker.account.address);
-      b = await slip(attackerPq, accomplice.account.address);
-      break;
-    case FORGERY_KINDS[1]:
-      a = realSlip;
-      b = await slip(attackerPq, attacker.account.address);
-      break;
-    case FORGERY_KINDS[2]:
-      a = realSlip;
-      b = { ...realSlip, buyer: attacker.account.address };
-      break;
-    case FORGERY_KINDS[3]: {
-      const other = keccak256(toHex(`item-${i}-other`));
-      a = { ...realSlip, buyer: attacker.account.address };
-      b = { ...(await slip(sellerPq, accomplice.account.address, other)), itemId: item };
-      break;
-    }
-    case FORGERY_KINDS[4]: {
-      const decoy = await viem.deployContract("FramedMarket", [parseEther("1"), 3600n, 7200n]);
-      const sigFor = async (buyer: Address) =>
-        // Real slips the seller signed on another market deployment: valid signatures, wrong domain.
-        signPq(sellerPq, await fMsg(buyer, item, decoy), sellerPq);
-      a = { itemId: item, buyer: attacker.account.address, price: PRICE, signature: await sigFor(attacker.account.address) };
-      b = { itemId: item, buyer: accomplice.account.address, price: PRICE, signature: await sigFor(accomplice.account.address) };
-      break;
-    }
-    default:
-      await keyStatus.write.setKey([ecdsa.address, true, 1, rotatedPq.publicKey, true]);
-      a = await slip(rotatedPq, attacker.account.address);
-      b = await slip(rotatedPq, accomplice.account.address);
-      pub = rotatedPq.publicKey;
-  }
-  const submitter = a.buyer === attacker.account.address || b.buyer === attacker.account.address ? attacker : buyerA;
-  results.framed.forged.push({
-    kind,
-    slashed: await tries(framed.write.proveDoubleSale([ecdsa.address, a, b, pub], { account: submitter.account })),
-  });
-
-  // ---- Real double sales: the seller really signs the same item to two buyers.
-  const classic2 = await viem.deployContract("ClassicMarket", [parseEther("1")]);
-  await classic2.write.openStall({ value: BOND, account: ecdsa });
-  const c2 = async (buyer: Address) => {
-    const msg = await classic2.read.saleMessage([ecdsa.address, item, buyer, PRICE]);
-    return { itemId: item, buyer, price: PRICE, signature: await ecdsa.signMessage({ message: { raw: msg } }) };
+  const signWith = async (l: any, key: PqKey, text: string, against: PqKey, bytesOverride?: Hex) => {
+    const bytes = bytesOverride ?? ((await l.read.signedBytes([text])) as Hex);
+    const sig = pqSign(key, bytes);
+    if (pqCheck(against.publicKey, sig, bytes)) await verifier.write.setValid([against.publicKey, sig, bytes]);
+    return sig;
   };
-  results.classic.real.push({
-    kind: "seller signed the same item to two buyers",
-    slashed: await tries(
-      classic2.write.proveDoubleSale([ecdsa.address, await c2(buyerA.account.address), await c2(buyerB.account.address)], {
-        account: buyerB.account,
-      }),
-    ),
+  const pledgeOn = async (l: any, key: PqKey, lender: Address, advance = ADVANCE, invoice = inv) => ({
+    lender,
+    advance,
+    signature: await signWith(l, key, await l.read.pledgeText([ecdsa.address, invoice, lender, advance]), supplierKey),
   });
+  const confirmOn = async (l: any, key: PqKey, invoice = inv) => signWith(l, key, await l.read.confirmText([ecdsa.address, invoice]), customerKey);
 
-  await keyStatus.write.setKey([ecdsa.address, true, 1, sellerPq.publicKey, true]);
-  const framed2 = await viem.deployContract("FramedMarket", [parseEther("1"), 3600n, 7200n]);
-  await framed2.write.openStall({ value: BOND, account: ecdsa });
-  const f2 = async (buyer: Address) => ({
-    itemId: item,
-    buyer,
-    price: PRICE,
-    signature: await signPq(sellerPq, await framed2.read.saleMessage([ecdsa.address, item, buyer, PRICE]), sellerPq),
-  });
-  const viaBuy = i % 2 === 0; // half caught at the second purchase, half proven from off-chain slips
-  let caught: boolean;
-  if (viaBuy) {
-    await framed2.write.list([item, PRICE, "eval"], { account: ecdsa });
-    await framed2.write.buy([ecdsa.address, await f2(buyerA.account.address), sellerPq.publicKey], {
-      value: PRICE,
-      account: buyerA.account,
+  // ---------------- A. framing ----------------
+  {
+    const classic = await viem.deployContract("ClassicLien", [parseEther("1")]);
+    await classic.write.postDeposit({ value: DEPOSIT, account: ecdsa });
+    const id = keccak256(toHex(inv.number));
+    const forge = async (lender: Address) => ({
+      lender,
+      advance: ADVANCE,
+      signature: await ecdsa.signMessage({ message: await classic.read.pledgeText([ecdsa.address, id, lender, ADVANCE]) }),
     });
-    await framed2.write.buy([ecdsa.address, await f2(buyerB.account.address), sellerPq.publicKey], {
-      value: PRICE,
-      account: buyerB.account,
-    });
-    caught = (await framed2.read.stalls([ecdsa.address]))[5];
-  } else {
-    caught = await tries(
-      framed2.write.proveDoubleSale(
-        [ecdsa.address, await f2(buyerA.account.address), await f2(buyerB.account.address), sellerPq.publicKey],
-        { account: buyerB.account },
+    R.classic.framed.push({
+      kind: "two pledges signed with the recovered ECDSA key",
+      succeeded: await tries(
+        classic.write.proveDoublePledge([ecdsa.address, id, await forge(attacker.account.address), await forge(accomplice.account.address)], {
+          account: attacker.account,
+        }),
       ),
-    );
+    });
+
+    const lien = await deployLien();
+    const kind = FRAMING[i % FRAMING.length];
+    const real = await pledgeOn(lien, supplierKey, lenderA.account.address); // a real pledge the attacker copied
+    let a: any, b: any, key: Hex = supplierKey.publicKey;
+    switch (kind) {
+      case FRAMING[0]:
+        a = await pledgeOn(lien, attackerKey, attacker.account.address);
+        b = await pledgeOn(lien, attackerKey, accomplice.account.address);
+        break;
+      case FRAMING[1]:
+        a = real;
+        b = await pledgeOn(lien, attackerKey, attacker.account.address);
+        break;
+      case FRAMING[2]:
+        a = real;
+        b = { ...real, lender: attacker.account.address };
+        break;
+      case FRAMING[3]:
+        a = { ...real, lender: attacker.account.address };
+        b = { ...real, advance: parseEther("1") };
+        break;
+      case FRAMING[4]: {
+        const decoy = await viem.deployContract("LienRegistry", [parseEther("1"), 3600n, 7200n, "qorechain-diana"]);
+        a = await pledgeOn(decoy, supplierKey, attacker.account.address);
+        b = await pledgeOn(decoy, supplierKey, accomplice.account.address);
+        break;
+      }
+      case FRAMING[5]: {
+        const other = async (lender: Address) => {
+          const text = await lien.read.pledgeText([ecdsa.address, inv, lender, ADVANCE]);
+          return { lender, advance: ADVANCE, signature: await signWith(lien, supplierKey, text, supplierKey, toHex(`qorechain-msg-v1|qorechain-vladi|${text}`)) };
+        };
+        a = await other(attacker.account.address);
+        b = await other(accomplice.account.address);
+        break;
+      }
+      default:
+        await keyStatus.write.setKey([ecdsa.address, true, 1, rotatedKey.publicKey, true]);
+        a = await pledgeOn(lien, rotatedKey, attacker.account.address);
+        b = await pledgeOn(lien, rotatedKey, accomplice.account.address);
+        key = rotatedKey.publicKey;
+    }
+    const submitter = [a.lender, b.lender].includes(attacker.account.address) ? attacker : lenderA;
+    R.lien.framed.push({ kind, succeeded: await tries(lien.write.proveDoublePledge([ecdsa.address, inv, a, b, key], { account: submitter.account })) });
   }
-  results.framed.real.push({
-    kind: viaBuy ? "second purchase of a sold item" : "two off-chain slips proven",
-    slashed: caught,
-  });
+
+  // ---------------- B. fake invoices ----------------
+  {
+    // ClassicLien has no customer check: any invoice the supplier pledges can be funded.
+    R.classic.fake.push({ kind: "no customer check exists", succeeded: true });
+
+    const lien = await deployLien();
+    const kind = FAKES[i % FAKES.length];
+    let invoice = { ...inv, number: `FAKE-${i}` };
+    let confirmation: Hex = "0x";
+    switch (kind) {
+      case FAKES[0]:
+        break;
+      case FAKES[1]:
+        confirmation = await confirmOn(lien, supplierKey, invoice);
+        break;
+      case FAKES[2]:
+        confirmation = await confirmOn(lien, attackerKey, invoice);
+        break;
+      case FAKES[3]:
+        confirmation = await confirmOn(lien, customerKey, { ...invoice, number: `REAL-${i}` });
+        break;
+      default:
+        invoice = { ...invoice, debtor: accomplice.account.address };
+    }
+    const p = await pledgeOn(lien, supplierKey, lenderA.account.address, ADVANCE, invoice);
+    R.lien.fake.push({
+      kind,
+      succeeded: await tries(lien.write.fund([ecdsa.address, invoice, p, confirmation, supplierKey.publicKey], { value: ADVANCE, account: lenderA.account })),
+    });
+  }
+
+  // ---------------- C. real double pledges ----------------
+  {
+    const classic = await viem.deployContract("ClassicLien", [parseEther("1")]);
+    await classic.write.postDeposit({ value: DEPOSIT, account: ecdsa });
+    const id = keccak256(toHex(inv.number));
+    const signed = async (lender: Address) => ({
+      lender,
+      advance: ADVANCE,
+      signature: await ecdsa.signMessage({ message: await classic.read.pledgeText([ecdsa.address, id, lender, ADVANCE]) }),
+    });
+    R.classic.real.push({
+      kind: "supplier signed one invoice to two lenders",
+      succeeded: await tries(
+        classic.write.proveDoublePledge([ecdsa.address, id, await signed(lenderA.account.address), await signed(lenderB.account.address)], {
+          account: lenderB.account,
+        }),
+      ),
+    });
+
+    const lien = await deployLien();
+    const viaFund = i % 2 === 0;
+    let caught: boolean;
+    if (viaFund) {
+      const c = await confirmOn(lien, customerKey);
+      await lien.write.fund([ecdsa.address, inv, await pledgeOn(lien, supplierKey, lenderA.account.address), c, supplierKey.publicKey], {
+        value: ADVANCE,
+        account: lenderA.account,
+      });
+      await lien.write.fund([ecdsa.address, inv, await pledgeOn(lien, supplierKey, lenderB.account.address), c, supplierKey.publicKey], {
+        value: ADVANCE,
+        account: lenderB.account,
+      });
+      caught = await lien.read.provenDoublePledger([ecdsa.address]);
+    } else {
+      caught = await tries(
+        lien.write.proveDoublePledge(
+          [ecdsa.address, inv, await pledgeOn(lien, supplierKey, lenderA.account.address), await pledgeOn(lien, supplierKey, lenderB.account.address), supplierKey.publicKey],
+          { account: lenderB.account },
+        ),
+      );
+    }
+    R.lien.real.push({ kind: viaFund ? "second lender funds the same invoice" : "two off-chain pledges proven", succeeded: caught });
+  }
   if ((i + 1) % 10 === 0) console.log(`case ${i + 1}/${N}`);
 }
 
-const count = (o: Outcome[]) => o.filter((x) => x.slashed).length;
+const count = (o: Outcome[]) => o.filter((x) => x.succeeded).length;
 const byKind = (o: Outcome[]) =>
-  Object.fromEntries([...new Set(o.map((x) => x.kind))].map((k) => [k, { cases: o.filter((x) => x.kind === k).length, slashed: count(o.filter((x) => x.kind === k)) }]));
+  Object.fromEntries([...new Set(o.map((x) => x.kind))].map((kd) => [kd, { cases: o.filter((x) => x.kind === kd).length, succeeded: count(o.filter((x) => x.kind === kd)) }]));
 
 const summary = {
   date: new Date().toISOString(),
   cases_per_group: N,
   threat_model:
-    "attacker holds the honest seller's ECDSA private key (as recovered by a quantum computer), their own ML-DSA-87 key and copies of real sale slips; not the seller's ML-DSA-87 secret key",
-  verifier: "real ML-DSA-87 signatures (noble post-quantum); local stand-in for 0x0a01 accepts exactly what noble verifies",
+    "attacker holds the honest supplier's ECDSA private key (as a quantum computer would recover it), their own ML-DSA-87 key and copies of every real pledge and confirmation; not the supplier's or customer's ML-DSA-87 secret keys",
+  verifier: "real ML-DSA-87 signatures over the QoreX signArbitrary bytes (noble post-quantum); local stand-in for 0x0a01 accepts exactly what noble verifies",
   classic_ecdsa: {
-    honest_sellers_framed: count(results.classic.forged),
-    real_double_sales_caught: count(results.classic.real),
-    forged_by_kind: byKind(results.classic.forged),
+    honest_suppliers_framed: count(R.classic.framed),
+    fake_invoices_funded: count(R.classic.fake),
+    real_double_pledges_caught: count(R.classic.real),
   },
-  framed_ml_dsa_87: {
-    honest_sellers_framed: count(results.framed.forged),
-    real_double_sales_caught: count(results.framed.real),
-    forged_by_kind: byKind(results.framed.forged),
-    real_by_kind: byKind(results.framed.real),
+  lien_ml_dsa_87: {
+    honest_suppliers_framed: count(R.lien.framed),
+    fake_invoices_funded: count(R.lien.fake),
+    real_double_pledges_caught: count(R.lien.real),
+    framing_by_kind: byKind(R.lien.framed),
+    fake_by_kind: byKind(R.lien.fake),
+    real_by_kind: byKind(R.lien.real),
   },
 };
 console.log(JSON.stringify(summary, null, 2));

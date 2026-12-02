@@ -1,55 +1,77 @@
 {
-  "date": "2026-12-02T08:50:53.587Z",
+  "date": "2026-12-02T09:48:53.834Z",
   "cases_per_group": 50,
-  "threat_model": "attacker holds the honest seller's ECDSA private key (as recovered by a quantum computer), their own ML-DSA-87 key and copies of real sale slips; not the seller's ML-DSA-87 secret key",
-  "verifier": "real ML-DSA-87 signatures (noble post-quantum); local stand-in for 0x0a01 accepts exactly what noble verifies",
+  "threat_model": "attacker holds the honest supplier's ECDSA private key (as a quantum computer would recover it), their own ML-DSA-87 key and copies of every real pledge and confirmation; not the supplier's or customer's ML-DSA-87 secret keys",
+  "verifier": "real ML-DSA-87 signatures over the QoreX signArbitrary bytes (noble post-quantum); local stand-in for 0x0a01 accepts exactly what noble verifies",
   "classic_ecdsa": {
-    "honest_sellers_framed": 50,
-    "real_double_sales_caught": 50,
-    "forged_by_kind": {
-      "two slips signed with the recovered ECDSA key": {
-        "cases": 50,
-        "slashed": 50
-      }
-    }
+    "honest_suppliers_framed": 50,
+    "fake_invoices_funded": 50,
+    "real_double_pledges_caught": 50
   },
-  "framed_ml_dsa_87": {
-    "honest_sellers_framed": 0,
-    "real_double_sales_caught": 50,
-    "forged_by_kind": {
-      "attacker's own ML-DSA key on both slips": {
-        "cases": 9,
-        "slashed": 0
-      },
-      "one real slip + one slip signed by the attacker's key": {
-        "cases": 9,
-        "slashed": 0
-      },
-      "real slip with the buyer field rewritten": {
+  "lien_ml_dsa_87": {
+    "honest_suppliers_framed": 0,
+    "fake_invoices_funded": 0,
+    "real_double_pledges_caught": 50,
+    "framing_by_kind": {
+      "attacker's own ML-DSA key on both pledges": {
         "cases": 8,
-        "slashed": 0
+        "succeeded": 0
       },
-      "real slip with the item rewritten": {
-        "cases": 8,
-        "slashed": 0
+      "one real pledge + one pledge signed by the attacker's key": {
+        "cases": 7,
+        "succeeded": 0
       },
-      "slip signed for another market contract": {
-        "cases": 8,
-        "slashed": 0
+      "real pledge with the lender rewritten": {
+        "cases": 7,
+        "succeeded": 0
       },
-      "slips signed with a key registered after the bond": {
-        "cases": 8,
-        "slashed": 0
+      "real pledge with the advance rewritten": {
+        "cases": 7,
+        "succeeded": 0
+      },
+      "real pledges signed for another registry": {
+        "cases": 7,
+        "succeeded": 0
+      },
+      "real pledges signed for another chain (mainnet prefix)": {
+        "cases": 7,
+        "succeeded": 0
+      },
+      "pledges signed with a key registered after the deposit": {
+        "cases": 7,
+        "succeeded": 0
+      }
+    },
+    "fake_by_kind": {
+      "no customer confirmation": {
+        "cases": 10,
+        "succeeded": 0
+      },
+      "confirmation signed by the supplier's own key": {
+        "cases": 10,
+        "succeeded": 0
+      },
+      "confirmation from the attacker's ML-DSA key": {
+        "cases": 10,
+        "succeeded": 0
+      },
+      "real confirmation of a different invoice": {
+        "cases": 10,
+        "succeeded": 0
+      },
+      "'customer' account with no registered key": {
+        "cases": 10,
+        "succeeded": 0
       }
     },
     "real_by_kind": {
-      "second purchase of a sold item": {
+      "second lender funds the same invoice": {
         "cases": 25,
-        "slashed": 25
+        "succeeded": 25
       },
-      "two off-chain slips proven": {
+      "two off-chain pledges proven": {
         "cases": 25,
-        "slashed": 25
+        "succeeded": 25
       }
     }
   }
