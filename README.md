@@ -11,12 +11,13 @@
 
 Built for [Build Before Q-Day](https://build.qorechain.io/), Post-Quantum dApp track.
 
-> A supplier who needs cash today borrows against an invoice its customer will pay next month.
-> The fraud that sinks lenders is the same invoice financed twice, or an invoice that was never
-> real. Lien lets a lender's money move **only if, in one transaction, the chain confirms the
-> supplier pledged it, the customer confirmed it, and it has never been financed before.**
-> Every signature is ML-DSA-87, so on Q-Day nobody can forge a pledge to frame an honest
-> supplier, and nobody can deny one they made.
+**Lenders lose millions to invoices that are fake or financed twice.** With Lien, a lender's money moves only when the chain sees three things in the same transaction:
+
+1. **The supplier pledged the invoice** to this lender (ML-DSA-87 signature)
+2. **The customer confirmed** they owe it (ML-DSA-87 signature)
+3. **No one financed it before** (its fingerprint is not in the registry)
+
+Pledge the same invoice twice and the second lender is refunded on the spot, paid from your deposit. Signatures are post-quantum and checked on QoreChain, so a stolen classical key can't forge a pledge or frame an honest supplier.
 
 ## For judges: every claim, with its evidence
 
