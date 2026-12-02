@@ -1,11 +1,11 @@
 {
-  "date": "2026-12-02T09:46:42.524Z",
+  "date": "2026-12-02T13:40:46.805Z",
   "network": "qorechain-diana",
   "evm_chain_id": 9800,
   "explorer": "https://explore.qore.network",
   "contracts": {
-    "LienRegistry": "0x5b892423c0dcf6a01a7d228d191fb8416c80db87",
-    "ClassicLien": "0x268f6e7946b8221095edf5e9ccaaef56b3c368ee"
+    "LienRegistry": "0xc8b0bf68cd9e7441c075744fc84afc63ff298f33",
+    "ClassicLien": "0xb9dd097e8fd5549edb881543ff8691e6bd910a89"
   },
   "accounts": {
     "supplier": {
@@ -30,9 +30,9 @@
     }
   },
   "invoices": {
-    "INV-4471": "0xaf603523b627d97458ce1992e8d9e82125d8c32fd27d3452632efe2c595e0158",
-    "INV-9001": "0x9648e0ce3cec45d78c33532d239cb39f5a21e92ac4de91a00b1138e15af8193e",
-    "INV-4472": "0x2581385169e31a8cf7c2798c9387bcbe81aeb679c2117100b7e4a7562e435a83"
+    "INV-4471": "0xd8844a585c68b9ef65996b0a4ace1a0d004f34369bf9bdba35a7c08ad8ab50a9",
+    "INV-9001": "0xd185e9fb34d344a4420156195b932dc85bd6c8e52cc21ea15ae8a142db8931a1",
+    "INV-4472": "0x8c0392549adb8cde519071092e34072ece41c37b203472a637a761501cc62681"
   },
   "steps": [
     {
@@ -40,8 +40,8 @@
       "step": "supplier posts a 3 QOR deposit on ClassicLien (ECDSA pledges)",
       "expected": "accepted",
       "ok": true,
-      "tx": "0xacb2545586e5238c24e7abb591017fedf48923f64f98e9e6a015742eaf4fe631",
-      "block": 11139745,
+      "tx": "0x5bc597f31246830d00e4de1aa6da22159203b086b79238d76b7f4ac5cb6c93f8",
+      "block": 11149355,
       "events": [
         {
           "event": "DepositPosted",
@@ -57,8 +57,8 @@
       "step": "supplier posts a 3 QOR deposit on LienRegistry (ML-DSA-87 pledges)",
       "expected": "accepted",
       "ok": true,
-      "tx": "0x9f8eb193a41e492d65d8e29c4ab05207054751296f759be99f2843a8992eab69",
-      "block": 11139748,
+      "tx": "0x7b3a743505cb651da96380832a95bab3cfbf2b40c5ccb458f34ba0bef0f85b42",
+      "block": 11149358,
       "events": [
         {
           "event": "DepositPosted",
@@ -75,13 +75,13 @@
       "step": "lenderA funds INV-4471: supplier's pledge + customer's confirmation + never financed",
       "expected": "accepted",
       "ok": true,
-      "tx": "0x7526b4527917a57c6167d42b8a3fbf712491ef5ca6309fbdb8d971a1c78e22e4",
-      "block": 11139752,
+      "tx": "0xb6ad1597b6ae745198e1755b411b5b07974a65b56b5fb6191175d7f4bf1efe50",
+      "block": 11149362,
       "events": [
         {
           "event": "Financed",
           "args": {
-            "invoiceId": "0xaf603523b627d97458ce1992e8d9e82125d8c32fd27d3452632efe2c595e0158",
+            "invoiceId": "0xd8844a585c68b9ef65996b0a4ace1a0d004f34369bf9bdba35a7c08ad8ab50a9",
             "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
             "lender": "0xec730d4E41BbD35613165a02A14333f759cCa021",
             "advance": "1000000000000000000"
@@ -94,13 +94,13 @@
       "step": "lenderA releases the advance to the supplier",
       "expected": "accepted",
       "ok": true,
-      "tx": "0x43fca8eab4ec4bef04850dff6991ffb16cff7d7aae8db3f63e1b879621fe4623",
-      "block": 11139755,
+      "tx": "0x663f95935c032f946ebb06d5c5277bb06733740bd3b32cdc2de7e86504bcaf3a",
+      "block": 11149365,
       "events": [
         {
           "event": "Released",
           "args": {
-            "invoiceId": "0xaf603523b627d97458ce1992e8d9e82125d8c32fd27d3452632efe2c595e0158",
+            "invoiceId": "0xd8844a585c68b9ef65996b0a4ace1a0d004f34369bf9bdba35a7c08ad8ab50a9",
             "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
             "advance": "1000000000000000000"
           }
@@ -112,8 +112,8 @@
       "step": "lenderB is offered INV-9001, 'confirmed' by the supplier's own key instead of the customer's",
       "expected": "refused",
       "ok": false,
-      "tx": "0x7b736a6e063097a8418f99fdd45bb3df8624b896c97b114e0b0f5dc408e1fbbc",
-      "block": 11139759,
+      "tx": "0x5e7482547f533581227d8a3c4834e8001369b1aa157f63a1a7eae8c6670e4fef",
+      "block": 11149369,
       "events": [],
       "error": "BadSignature"
     },
@@ -122,13 +122,13 @@
       "step": "ClassicLien: two pledges forged with the supplier's ECDSA key take the honest supplier's deposit",
       "expected": "accepted",
       "ok": true,
-      "tx": "0xe628ae67e260b3146de9f6f6b06ac7d0def328f31282553c6eeb22998c25b95a",
-      "block": 11139763,
+      "tx": "0xac8420c6c9adae3a446ffe383b2b1080e9454ddabcefefa1a7283775ac46ac0b",
+      "block": 11149373,
       "events": [
         {
           "event": "DoublePledgeProven",
           "args": {
-            "invoiceId": "0xaf603523b627d97458ce1992e8d9e82125d8c32fd27d3452632efe2c595e0158",
+            "invoiceId": "0xd8844a585c68b9ef65996b0a4ace1a0d004f34369bf9bdba35a7c08ad8ab50a9",
             "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
             "firstLender": "0x669A3b144Ad66bAd0635652818dCad67E2a08A1f",
             "secondLender": "0xd0f391e2B23d0940968CA01Bc0Dfec5bDa35DCc6",
@@ -142,8 +142,8 @@
       "step": "LienRegistry: the same forgery (the attacker cannot make the supplier's ML-DSA-87 signature)",
       "expected": "refused",
       "ok": false,
-      "tx": "0x27cd76f49f3b36f997bdd64bb5723eac823d9f93222ff6bfb3389ac3c26a05c0",
-      "block": 11139767,
+      "tx": "0x86a94f37552801cf67085e5877fde44d978fe2c858128f96542def7b52b6ec04",
+      "block": 11149376,
       "events": [],
       "error": "BadSignature"
     },
@@ -159,13 +159,13 @@
       "step": "lenderA funds INV-4472",
       "expected": "accepted",
       "ok": true,
-      "tx": "0x6fb716c85626f88730510060bf5bc0a3caf894378ec68962adb88dc5b14a631e",
-      "block": 11139772,
+      "tx": "0x506a0a36bb77362b985cc6f3833e62c04362625887a672a8df995a7c9c9a10df",
+      "block": 11149381,
       "events": [
         {
           "event": "Financed",
           "args": {
-            "invoiceId": "0x2581385169e31a8cf7c2798c9387bcbe81aeb679c2117100b7e4a7562e435a83",
+            "invoiceId": "0x8c0392549adb8cde519071092e34072ece41c37b203472a637a761501cc62681",
             "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
             "lender": "0xec730d4E41BbD35613165a02A14333f759cCa021",
             "advance": "1000000000000000000"
@@ -178,13 +178,13 @@
       "step": "the supplier ALSO pledges INV-4472 to lenderB; lenderB's funding proves the double pledge",
       "expected": "accepted",
       "ok": true,
-      "tx": "0xd7736140b74c7fdc4a1d3b4f31bdd37b5f37ec44a06782cb59518ef724fbbf61",
-      "block": 11139777,
+      "tx": "0x3d9a0e8e81f3f53e7d27ebaade6daba8ed5362150ec07a9e8ac716c4309e5a25",
+      "block": 11149384,
       "events": [
         {
           "event": "DoublePledgeProven",
           "args": {
-            "invoiceId": "0x2581385169e31a8cf7c2798c9387bcbe81aeb679c2117100b7e4a7562e435a83",
+            "invoiceId": "0x8c0392549adb8cde519071092e34072ece41c37b203472a637a761501cc62681",
             "supplier": "0x705F82cC34985231408CAaA41A1b5A789a54d76a",
             "firstLender": "0xec730d4E41BbD35613165a02A14333f759cCa021",
             "secondLender": "0xd0f391e2B23d0940968CA01Bc0Dfec5bDa35DCc6",
@@ -199,13 +199,13 @@
       "step": "lenderA reclaims the held advance for INV-4472",
       "expected": "accepted",
       "ok": true,
-      "tx": "0xac0145f156cc4e2afc2ec3cc8f1ef1825a6677c360cc1cff918e369736ef54f4",
-      "block": 11139780,
+      "tx": "0x9f630461d89c7ce159cc2464030dfb031cc5a0673a56f3876ea845ecdf51828d",
+      "block": 11149387,
       "events": [
         {
           "event": "Reclaimed",
           "args": {
-            "invoiceId": "0x2581385169e31a8cf7c2798c9387bcbe81aeb679c2117100b7e4a7562e435a83",
+            "invoiceId": "0x8c0392549adb8cde519071092e34072ece41c37b203472a637a761501cc62681",
             "lender": "0xec730d4E41BbD35613165a02A14333f759cCa021",
             "advance": "1000000000000000000"
           }
@@ -217,8 +217,8 @@
       "step": "lenderB withdraws refund + deposit share",
       "expected": "accepted",
       "ok": true,
-      "tx": "0x827e1c46e9d1a256a88d8086fe27be2820302e5d0ffe8ddcd4568cd4172c227b",
-      "block": 11139783,
+      "tx": "0xf5eef6752da6e6bc6fc222c455983531dda2690bac4f92602500c5ff69d4d7cb",
+      "block": 11149390,
       "events": [
         {
           "event": "Withdrawn",
@@ -234,8 +234,8 @@
       "step": "lenderA withdraws advance + deposit share",
       "expected": "accepted",
       "ok": true,
-      "tx": "0x51558d6da5e59d5ec1279d97927eab01bf586746d040b90f4c6ded632d7cf378",
-      "block": 11139786,
+      "tx": "0x7f0ca537b01dcdeb8b4ab0237540b77dba8cd89e1731afb7be6ffa8886ec13df",
+      "block": 11149393,
       "events": [
         {
           "event": "Withdrawn",
