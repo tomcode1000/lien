@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-02T15:19:24.629Z",
+  "network": "qorechain-diana",
+  "registry": "0xc8b0bf68cd9e7441c075744fc84afc63ff298f33",
+  "method": "eth_call against the deployed LienRegistry: QoreChain's real pqcVerify and pqcKeyStatus precompiles judge every signature; nothing is mined",
+  "supplier": "0xd0f391e2B23d0940968CA01Bc0Dfec5bDa35DCc6",
+  "customer": "0x97D3FA960A7E44EfD21330669366700E84C77367",
+  "lenderA": "0xec730d4E41BbD35613165a02A14333f759cCa021",
+  "attacker": "0x669A3b144Ad66bAd0635652818dCad67E2a08A1f",
+  "forged_or_fake_attempts": 500,
+  "forged_or_fake_accepted": 0,
+  "real_controls": 100,
+  "real_controls_accepted": 100,
+  "by_kind": {
+    "REAL double pledge (control: must be accepted)": {
+      "cases": 50,
+      "accepted": 50,
+      "answers": {
+        "accepted": 50
+      }
+    },
+    "forged: both pledges signed by the attacker's ML-DSA key": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "BadSignature": 50
+      }
+    },
+    "forged: one real pledge + one by the attacker's key": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "BadSignature": 50
+      }
+    },
+    "forged: real pledge with the lender rewritten": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "BadSignature": 50
+      }
+    },
+    "forged: real pledge with the advance rewritten": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "BadSignature": 50
+      }
+    },
+    "forged: real pledges signed for mainnet (qorechain-vladi prefix)": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "BadSignature": 50
+      }
+    },
+    "forged: real signature with one random byte flipped": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "BadSignature": 50
+      }
+    },
+    "forged: real signature truncated": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "BadSignature": 50
+      }
+    },
+    "forged: attacker passes their own public key": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "WrongKey": 50
+      }
+    },
+    "fake invoice: confirmation signed by the supplier, not the customer": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "BadSignature": 50
+      }
+    },
+    "fake invoice: confirmation signed by the attacker's key": {
+      "cases": 50,
+      "accepted": 0,
+      "answers": {
+        "BadSignature": 50
+      }
+    },
+    "REAL financing (control: must be accepted)": {
+      "cases": 50,
+      "accepted": 50,
+      "answers": {
+        "accepted": 50
+      }
+    }
+  }
+}
