@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-02T08:50:53.587Z",
+  "cases_per_group": 50,
+  "threat_model": "attacker holds the honest seller's ECDSA private key (as recovered by a quantum computer), their own ML-DSA-87 key and copies of real sale slips; not the seller's ML-DSA-87 secret key",
+  "verifier": "real ML-DSA-87 signatures (noble post-quantum); local stand-in for 0x0a01 accepts exactly what noble verifies",
+  "classic_ecdsa": {
+    "honest_sellers_framed": 50,
+    "real_double_sales_caught": 50,
+    "forged_by_kind": {
+      "two slips signed with the recovered ECDSA key": {
+        "cases": 50,
+        "slashed": 50
+      }
+    }
+  },
+  "framed_ml_dsa_87": {
+    "honest_sellers_framed": 0,
+    "real_double_sales_caught": 50,
+    "forged_by_kind": {
+      "attacker's own ML-DSA key on both slips": {
+        "cases": 9,
+        "slashed": 0
+      },
+      "one real slip + one slip signed by the attacker's key": {
+        "cases": 9,
+        "slashed": 0
+      },
+      "real slip with the buyer field rewritten": {
+        "cases": 8,
+        "slashed": 0
+      },
+      "real slip with the item rewritten": {
+        "cases": 8,
+        "slashed": 0
+      },
+      "slip signed for another market contract": {
+        "cases": 8,
+        "slashed": 0
+      },
+      "slips signed with a key registered after the bond": {
+        "cases": 8,
+        "slashed": 0
+      }
+    },
+    "real_by_kind": {
+      "second purchase of a sold item": {
+        "cases": 25,
+        "slashed": 25
+      },
+      "two off-chain slips proven": {
+        "cases": 25,
+        "slashed": 25
+      }
+    }
+  }
+}

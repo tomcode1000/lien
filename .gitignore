@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+contracts/artifacts/
+contracts/cache/
+contracts/types/
+contracts/ignition/deployments/chain-31337/
+apps/web/dist/
+*.log
+.DS_Store
+keys/
