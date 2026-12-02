@@ -3,7 +3,23 @@
 `npm run eval` (in `contracts/`) runs 150 cases against each registry on Hardhat's chain and
 writes [`runs/2026-12-02-eval.json`](runs/2026-12-02-eval.json). CI runs it on every push.
 
-## Result
+## Headline
+
+| | ECDSA pledges (control) | Lien (ML-DSA-87) |
+|---|---|---|
+| **Local, 1,000 rounds** ([record](runs/2026-12-02-eval-1000.json)): honest suppliers framed | 1,000 / 1,000 | **0 / 1,000** |
+| Fake invoices funded | 1,000 / 1,000 (no customer check) | **0 / 1,000** |
+| Real double pledges caught | 1,000 / 1,000 | **1,000 / 1,000** |
+| **Live testnet, QoreChain's real `pqcVerify`** ([record](runs/2026-12-02-live-fuzz.json)): forged or fake accepted | n/a | **0 / 500** |
+| Live: real pledges and financings accepted (controls) | n/a | **100 / 100** |
+
+The 1,000-round run adds random mutations of real signatures (one byte flipped, truncated, extra bytes) to the forgeries below; run it with `EVAL_N=1000 npm run eval`. CI runs the 50-round version on every push.
+
+**Live testnet attack** ([`scripts/live-fuzz.ts`](../contracts/scripts/live-fuzz.ts)): 600 attempts sent as `eth_call` to the deployed registry `0xc8b0…8f33`, so QoreChain's own precompiles judge every signature and nothing is mined. Nine forgery types and two fake-invoice types, 50 each, plus 50 real double pledges and 50 real financings as controls. Every forgery was answered `BadSignature`, except "the attacker passes their own public key", answered `WrongKey`. Every control was accepted, so the check is not simply refusing everything.
+
+**A bug we found in our own harness.** The first 1,000-round run reported 1 framing and 1 fake accepted on Lien ([kept here](runs/2026-12-02-eval-1000-v1-key-collision.json)). Both were test-key collisions: keys were made from one seed byte, which wraps at 256, so in round 250 the "honest supplier" got the attacker's key and in round 761 the customer's key. Those "forgeries" were therefore genuine signatures, and the contract was right to accept them. Keys now come from a unique 32-byte seed each, and the re-run above is clean.
+
+## The original 50-round run
 
 | 50 cases each | ClassicLien (ECDSA pledges, control group) | LienRegistry (ML-DSA-87) |
 |---|---|---|
