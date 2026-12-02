@@ -91,7 +91,7 @@ export async function signWithQoreX(text: string): Promise<{ signer: string; sig
 }
 
 export const short = (a: string, n = 6) => (a.length > 2 * n + 2 ? `${a.slice(0, n + 2)}…${a.slice(-n)}` : a);
-export const txUrl = (h: string) => `${EXPLORER}/tx/${h}`;
-export const addrUrl = (a: string) => `${EXPLORER}/address/${a}`;
+export const txUrl = (h: string) => `${EXPLORER}/tx/${h}?network=testnet`;
+export const addrUrl = (a: string) => `${EXPLORER}/address/${a}?network=testnet`;
 export const encodePacket = (p: Packet) => btoa(JSON.stringify(p));
 export const decodePacket = (s: string): Packet => JSON.parse(atob(s.trim()));
