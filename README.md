@@ -9,7 +9,7 @@
 ![QoreChain](https://img.shields.io/badge/QoreChain-pqcVerify%20%C2%B7%20pqcKeyStatus%20%C2%B7%20EVM%20windows%20%C2%B7%20QoreX-111827)
 ![network](https://img.shields.io/badge/live%20on-diana%20testnet%20(9800)-2e7d32)
 
-**Demo video:** link added at submission · **Live on testnet:** [`LienRegistry` 0xc8b0…8f33](https://explore.qore.network/address/0xc8b0bf68cd9e7441c075744fc84afc63ff298f33) · **Try it in one minute:** `cd contracts && npm ci && npm run demo`
+**Website:** [https://tomcode1000.github.io/lien/](https://tomcode1000.github.io/lien/) · **The app:** [https://tomcode1000.github.io/lien/#/app](https://tomcode1000.github.io/lien/#/app) · **Demo video:** link added at submission · **Live on testnet:** [`LienRegistry` 0xc8b0…8f33](https://explore.qore.network/address/0xc8b0bf68cd9e7441c075744fc84afc63ff298f33) · **Try it in one minute:** `cd contracts && npm ci && npm run demo`
 
 Built for [Build Before Q-Day](https://build.qorechain.io/), Post-Quantum dApp track.
 
@@ -35,13 +35,16 @@ Pledge the same invoice twice and the second lender is refunded on the spot, pai
 | Demo accounts keep their ML-DSA-87 key in a **separate recovery code**, so a leaked private key alone gives no post-quantum key | [`scripts/live.ts`](contracts/scripts/live.ts) (`unifiedAccountFromSeed` with a `QRC1` code) |
 | Two-stage QCAI audit, every finding answered with a fix or a test | [AUDIT.md](docs/AUDIT.md), [Stage 1 report](docs/audit/2026-12-02-stage1-qcai.pdf) |
 | Tests for every rule, money path and failure path; CI and CodeQL on every push | [Test index: every test by claim, with line links](docs/TESTS.md), [`contracts/test/`](contracts/test), [CI](.github/workflows/ci.yml), [CodeQL](.github/workflows/codeql.yml) |
+| The app's whole pledge → confirm → fund flow works against the live chain, using the app's own code; a tampered link is refused | [`contracts/scripts/web-flow-check.ts`](contracts/scripts/web-flow-check.ts) (`npx tsx scripts/web-flow-check.ts`, 8 checks) |
 | The official starter is used and kept as generated | [`apps/web`](apps/web) (`create-qorechain-dapp -t viem-wagmi`), [`contracts`](contracts) (`create-qorechain-dapp -t hardhat`) |
 
 ## Try it
 
 | You have | Do this | What you see |
 |---|---|---|
-| 10 seconds | Read [the recorded testnet run](docs/runs/2026-12-02-live-demo.json) or click the links above | Each step with its transaction on [explore.qore.network](https://explore.qore.network) |
+| 10 seconds | Open [the website](https://tomcode1000.github.io/lien/) | The hero checks INV-4472 live; the checker, the measured results and the testnet run, each linked to its transaction |
+| 1 minute, no wallet | Open [the app](https://tomcode1000.github.io/lien/#/app) | The registry dashboard read live from the chain, and **Check an invoice** |
+| QoreX on Testnet | In the app: **Pledge** (supplier) → send the link → **Confirm** (customer) → send the link → **Fund** (lender) | A real financing on the testnet, every signature checked by `pqcVerify` |
 | 1 minute, Node 20+ | `cd contracts && npm ci && npm run demo` | The four acts below, on a local chain with real ML-DSA-87 signatures. No wallet, no tokens |
 | 5 minutes | `npm test`, then `npm run eval` | 69 tests, then 150 attack and fraud cases per registry (`EVAL_N=1000` for 3,000) |
 | Test QOR, 10 minutes | `npx tsx scripts/live-fuzz.ts run 50` | 600 forgeries and controls against the live registry, judged by QoreChain's real `pqcVerify` |
@@ -60,6 +63,17 @@ Pledge the same invoice twice and the second lender is refunded on the spot, pai
 - **Honest small suppliers**, whose posted deposit and clean record let lenders trust them faster.
 
 Existing duplicate-financing registries are closed services for member banks. Lien is an open registry any lender can check, with evidence that stays valid after Q-Day.
+
+## Using the app
+
+The [app](https://tomcode1000.github.io/lien/#/app) has one page per person. Links carry the invoice and its signatures, so nothing is stored on a server.
+
+| Who | Page | What they do |
+|---|---|---|
+| Supplier | **Pledge** | Post a deposit once. Enter the invoice, the customer and the lender, sign the pledge in QoreX, send the link to the customer |
+| Customer | **Confirm** | Read the invoice, sign "I owe this" in QoreX, send the link to the lender |
+| Lender | **Fund** | The page runs every check (deposit, both signatures, customer's key, never financed). All green: fund the advance |
+| Anyone | **Check an invoice**, **Registry** | Look up any invoice's fingerprint; see every financing and caught double pledge, read live from the chain |
 
 ## How it works
 
@@ -102,8 +116,12 @@ contracts/            Hardhat 3 project (create-qorechain-dapp -t hardhat)
   contracts/          LienRegistry.sol, LienText.sol, ClassicLien.sol (control group), test/MockPqc.sol
   test/               LienRegistry.ts, ClassicLien.ts, AuditRegressions.ts
   eval/run-eval.ts    150 cases per registry
-  scripts/            demo-local.ts, live.ts (testnet), treasury.ts, sweep.ts
-apps/web/             QoreX dApp (create-qorechain-dapp -t viem-wagmi)
+  scripts/            demo-local.ts, live.ts (testnet run), live-fuzz.ts (attack the live registry),
+                      web-flow-check.ts (the app's flow on the live chain), send.ts, treasury.ts, sweep.ts
+apps/web/             Website and the app (create-qorechain-dapp -t viem-wagmi)
+  src/App.tsx         landing page: hero, checker, measured results, testnet run
+  src/LienApp.tsx     the app (#/app): registry, check, pledge, confirm, fund
+  src/lien.ts         chain reads, invoice fingerprint, QoreX signing, shareable links
 docs/                 AUDIT.md, EVAL.md, REFERENCES.md, audit/, runs/, assets/
 ```
 
