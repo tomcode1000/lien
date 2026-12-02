@@ -24,14 +24,19 @@ import { privateKeyToAccount } from "viem/accounts";
 
 import { PQC_KEY_STATUS, PQC_VERIFY, pqCheck, pqKey, pqSign, type PqKey } from "../test/helpers.js";
 
-const N = 50;
+const N = Number(process.env.EVAL_N ?? 50);
+const SEED = 20261202;
+let rng = SEED;
+const rand = () => ((rng = (rng * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
 const FACE = parseEther("5");
 const ADVANCE = parseEther("4");
-const DEPOSIT = parseEther("10");
+const DEPOSIT = parseEther("2");
 
 const { viem, networkHelpers } = await network.connect();
 const publicClient = await viem.getPublicClient();
-const [funder, customer, lenderA, lenderB, attacker, accomplice] = await viem.getWalletClients();
+const wallets = await viem.getWalletClients();
+const [, customer, lenderA, lenderB, attacker, accomplice] = wallets;
+const funders = wallets.slice(6);
 
 const v = await viem.deployContract("MockPqcVerify");
 const k = await viem.deployContract("MockPqcKeyStatus");
@@ -61,6 +66,9 @@ const FRAMING = [
   "real pledges signed for another registry",
   "real pledges signed for another chain (mainnet prefix)",
   "pledges signed with a key registered after the deposit",
+  "real signature with one random byte flipped",
+  "real signature truncated",
+  "real signature with extra bytes appended",
 ] as const;
 const FAKES = [
   "no customer confirmation",
@@ -73,7 +81,7 @@ const FAKES = [
 for (let i = 0; i < N; i++) {
   const ecdsa = privateKeyToAccount(keccak256(toHex(`supplier-ecdsa-${i}`)));
   const supplierKey = pqKey(i + 1);
-  await funder.sendTransaction({ to: ecdsa.address, value: parseEther("60") });
+  await funders[i % funders.length].sendTransaction({ to: ecdsa.address, value: parseEther("12") });
   await keyStatus.write.setKey([ecdsa.address, true, 1, supplierKey.publicKey, true]);
   const inv = { debtor: customer.account.address, number: `INV-${1000 + i}`, amount: FACE, dueDate: now + 90n * 86400n };
 
@@ -151,11 +159,27 @@ for (let i = 0; i < N; i++) {
         b = await other(accomplice.account.address);
         break;
       }
-      default:
+      case FRAMING[6]:
         await keyStatus.write.setKey([ecdsa.address, true, 1, rotatedKey.publicKey, true]);
         a = await pledgeOn(lien, rotatedKey, attacker.account.address);
         b = await pledgeOn(lien, rotatedKey, accomplice.account.address);
         key = rotatedKey.publicKey;
+        break;
+      case FRAMING[7]: {
+        const sig = real.signature.slice(2);
+        const pos = Math.floor(rand() * (sig.length / 2));
+        const byte = (parseInt(sig.slice(pos * 2, pos * 2 + 2), 16) ^ (1 + Math.floor(rand() * 255))).toString(16).padStart(2, "0");
+        a = real;
+        b = { ...real, lender: attacker.account.address, signature: ("0x" + sig.slice(0, pos * 2) + byte + sig.slice(pos * 2 + 2)) as Hex };
+        break;
+      }
+      case FRAMING[8]:
+        a = real;
+        b = { ...real, lender: attacker.account.address, signature: real.signature.slice(0, 2 + 2 * Math.floor(1 + rand() * 4600)) as Hex };
+        break;
+      default:
+        a = real;
+        b = { ...real, lender: attacker.account.address, signature: (real.signature + "00".repeat(1 + Math.floor(rand() * 32))) as Hex };
     }
     const submitter = [a.lender, b.lender].includes(attacker.account.address) ? attacker : lenderA;
     R.lien.framed.push({ kind, succeeded: await tries(lien.write.proveDoublePledge([ecdsa.address, inv, a, b, key], { account: submitter.account })) });
@@ -245,6 +269,7 @@ const byKind = (o: Outcome[]) =>
 const summary = {
   date: new Date().toISOString(),
   cases_per_group: N,
+  seed: SEED,
   threat_model:
     "attacker holds the honest supplier's ECDSA private key (as a quantum computer would recover it), their own ML-DSA-87 key and copies of every real pledge and confirmation; not the supplier's or customer's ML-DSA-87 secret keys",
   verifier: "real ML-DSA-87 signatures over the QoreX signArbitrary bytes (noble post-quantum); local stand-in for 0x0a01 accepts exactly what noble verifies",
@@ -264,6 +289,6 @@ const summary = {
 };
 console.log(JSON.stringify(summary, null, 2));
 mkdirSync("../docs/runs", { recursive: true });
-const file = `../docs/runs/${summary.date.slice(0, 10)}-eval.json`;
+const file = `../docs/runs/${summary.date.slice(0, 10)}-eval${N === 50 ? "" : `-${N}`}.json`;
 writeFileSync(file, JSON.stringify(summary, null, 2) + "\n");
 console.log(`wrote ${file}`);
