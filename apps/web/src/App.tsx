@@ -66,12 +66,10 @@ function Checker() {
   };
 
   return (
-    <section className="card hero-card" id="check">
-      <h2>Has this invoice been financed?</h2>
-      <p className="muted">
-        No wallet needed. The registry stores only the invoice's fingerprint, so any lender can check an invoice before
-        lending against it.
-      </p>
+    <section className="block" id="check">
+      <h2>Check an invoice before you lend</h2>
+      <p className="sub">No wallet needed. The registry keeps only a fingerprint of each invoice, read live from the testnet.</p>
+      <div className="panel">
       <div className="grid4">
         <label>
           Customer (owes the invoice)
@@ -101,28 +99,26 @@ function Checker() {
           Try INV-4472 (pledged twice)
         </button>
       </div>
-      {fingerprint && <p className="mono small">fingerprint {fingerprint}</p>}
-      {error && <p className="bad">{error}</p>}
+      {fingerprint && <p className="fingerprint">Fingerprint {fingerprint}</p>}
+      {error && <p className="error">{error}</p>}
       {result && !result.f && (
-        <div className="verdict good-bg">
-          <strong>Never financed.</strong> A lender can fund it, if the supplier's pledge and the customer's confirmation
-          check out.
+        <div className="verdict good">
+          <strong>Never financed</strong>
+          You can fund it once the supplier's pledge and the customer's confirmation check out.
         </div>
       )}
       {result?.f && (
-        <div className={`verdict ${result.cheat ? "bad-bg" : "warn-bg"}`}>
-          <strong>Already financed.</strong> Lender <a href={addrUrl(result.f.lender)}>{short(result.f.lender)}</a> advanced{" "}
-          {formatEther(result.f.advance)} QOR to supplier <a href={addrUrl(result.f.supplier)}>{short(result.f.supplier)}</a>{" "}
-          on {new Date(Number(result.f.fundedAt) * 1000).toUTCString()}.{" "}
-          {result.cheat ? (
-            <span>
-              This supplier was <strong>proven to pledge an invoice twice</strong>; their deposit went to the lenders.
-            </span>
-          ) : (
-            <span>Any second lender who funds it is refunded on the spot.</span>
-          )}
+        <div className={`verdict ${result.cheat ? "bad" : "warn"}`}>
+          <strong>{result.cheat ? "Pledged twice. Do not fund." : "Already financed"}</strong>
+          Lender <a href={addrUrl(result.f.lender)}>{short(result.f.lender)}</a> advanced {formatEther(result.f.advance)} QOR
+          to supplier <a href={addrUrl(result.f.supplier)}>{short(result.f.supplier)}</a> on{" "}
+          {new Date(Number(result.f.fundedAt) * 1000).toUTCString()}.{" "}
+          {result.cheat
+            ? "This supplier was caught pledging an invoice twice, and their deposit went to the lenders."
+            : "A second lender who funds it gets the money back in the same transaction."}
         </div>
       )}
+      </div>
     </section>
   );
 }
@@ -132,31 +128,41 @@ function Recorded() {
   const acts: Record<string, any[]> = {};
   for (const s of run.steps) (acts[s.act] ??= []).push(s);
   return (
-    <section className="card" id="recorded">
-      <h2>Recorded on the QoreChain testnet</h2>
-      <p className="muted">
-        Every line is a real transaction on diana (EVM chain 9800). Refusals were sent too, so they are on chain to
-        inspect. Registry <a href={addrUrl(LIEN)}>{short(LIEN)}</a>, recorded {new Date(run.date).toUTCString()}.
+    <section className="block" id="recorded">
+      <h2>It already ran on QoreChain</h2>
+      <p className="sub">
+        Four situations, played on the diana testnet against registry <a href={addrUrl(LIEN)}>{short(LIEN)}</a>. Refused
+        attempts were sent as real transactions too, so you can open every one.
       </p>
-      {Object.entries(acts).map(([act, steps]) => (
-        <div key={act} className="act">
-          <h3>{act}</h3>
-          <ul>
-            {steps.map((s: any, i: number) => (
-              <li key={i} className={s.ok ? "ok" : "no"}>
-                <span className="mark">{s.ok ? "✔" : "✘"}</span>
-                <span>{s.step}</span>
-                {s.error && <span className="muted small">({String(s.error).split("\n")[0]})</span>}
-                {s.tx && (
-                  <a className="small" href={txUrl(s.tx)} target="_blank" rel="noreferrer">
-                    view tx
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <div className="acts">
+        {Object.entries(acts).map(([act, steps]) => {
+          const [n, ...title] = act.split(". ");
+          return (
+            <div key={act} className="act">
+              <h3>
+                <span className="n">{n}</span>
+                {title.join(". ")}
+              </h3>
+              <ul>
+                {steps.map((s: any, i: number) => (
+                  <li key={i} className={s.ok ? "ok" : "no"}>
+                    <span className="tick">{s.ok ? "✓" : "✕"}</span>
+                    <span>{s.step}</span>
+                    {s.tx ? (
+                      <a className="tx" href={txUrl(s.tx)} target="_blank" rel="noreferrer">
+                        View
+                      </a>
+                    ) : (
+                      <span />
+                    )}
+                    {s.error && <span className="why">Refused: {String(s.error).split("\n")[0]}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
@@ -412,74 +418,147 @@ function UseIt() {
   const [tab, setTab] = useState<"supplier" | "customer" | "lender">("supplier");
   const hasQoreX = typeof window !== "undefined" && !!qorexNative();
   return (
-    <section className="card" id="use">
+    <section className="block" id="use">
       <div className="row between">
-        <h2>Use it with QoreX</h2>
+        <h2 style={{ fontSize: 32, fontWeight: 500, margin: 0 }}>Finance an invoice yourself</h2>
         <ConnectButton chainStatus="icon" showBalance={false} />
       </div>
-      {!hasQoreX && (
-        <p className="note">
-          Signing needs the <a href="https://qorechain.io/qorex">QoreX wallet</a> on the testnet. Without it, the checker
-          and the recorded run above still work, and <code>npm run demo</code> plays the whole story locally.
-        </p>
-      )}
-      <div className="tabs">
-        {(["supplier", "customer", "lender"] as const).map((t) => (
-          <button key={t} className={tab === t ? "tab active" : "tab"} onClick={() => setTab(t)}>
-            {t === "supplier" ? "1. Supplier pledges" : t === "customer" ? "2. Customer confirms" : "3. Lender funds"}
-          </button>
-        ))}
+      <p className="sub" style={{ marginTop: 8 }}>
+        Three people, three steps. Each one signs in QoreX with a post-quantum key, and the lender's transaction checks all
+        of it.
+      </p>
+      <div className="panel">
+        {!hasQoreX && (
+          <p className="note">
+            Signing needs the <a href="https://qorechain.io/qorex">QoreX wallet</a> on the testnet. The checker and the
+            testnet run above work without it.
+          </p>
+        )}
+        <div className="tabs" role="tablist">
+          {(["supplier", "customer", "lender"] as const).map((t) => (
+            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "tab active" : "tab"} onClick={() => setTab(t)}>
+              {t === "supplier" ? "1  Supplier pledges" : t === "customer" ? "2  Customer confirms" : "3  Lender funds"}
+            </button>
+          ))}
+        </div>
+        {tab === "supplier" ? <Supplier /> : tab === "customer" ? <Customer /> : <Lender />}
       </div>
-      {tab === "supplier" ? <Supplier /> : tab === "customer" ? <Customer /> : <Lender />}
     </section>
   );
 }
 
 // ---------------------------------------------------------------------------------------
+function HeroInvoice() {
+  return (
+    <div className="invoice-wrap" aria-hidden="true">
+      <div className="invoice">
+        <header>
+          <div>
+            <h2>Invoice INV-4471</h2>
+            <div className="from">Supplier to customer, due in 30 days</div>
+          </div>
+          <div className="from">2 QOR</div>
+        </header>
+        <table>
+          <tbody>
+            <tr>
+              <td>Supplier's pledge to lender A</td>
+              <td>✓ signed</td>
+            </tr>
+            <tr>
+              <td>Customer's confirmation</td>
+              <td>✓ signed</td>
+            </tr>
+            <tr>
+              <td>Earlier financing of this invoice</td>
+              <td>none</td>
+            </tr>
+            <tr className="total">
+              <td>Advance released</td>
+              <td>1 QOR</td>
+            </tr>
+          </tbody>
+        </table>
+        <div className="fp">{run.invoices["INV-4471"]}</div>
+      </div>
+      <div className="stamp">
+        Financed once
+        <small>a second lender is refunded</small>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   return (
     <>
-      <header className="top">
-        <div className="wrap row between">
-          <a className="brand" href="#">
-            Lien
-          </a>
-          <nav className="row">
-            <a href="#check">Check</a>
-            <a href="#recorded">Testnet run</a>
-            <a href="#use">Use it</a>
-            <a href="https://github.com/tomcode1000/lien">GitHub</a>
-          </nav>
-        </div>
-      </header>
-      <main className="wrap">
-        <section className="intro">
-          <p className="eyebrow">Post-quantum invoice financing on QoreChain</p>
-          <h1>An invoice can be financed once.</h1>
-          <p className="lede">
-            A lender's money moves only if, in one transaction, the chain confirms three things: the supplier pledged the
-            invoice, the customer confirmed they owe it, and it has never been financed before. Every signature is ML-DSA-87,
-            checked by QoreChain's <code>pqcVerify</code>: on Q-Day nobody can forge a pledge to frame an honest supplier,
-            and nobody can deny one they made.
-          </p>
-          <div className="three">
-            <div>
-              <span className="num">1</span>Supplier's pledge
-            </div>
-            <div>
-              <span className="num">2</span>Customer's confirmation
-            </div>
-            <div>
-              <span className="num">3</span>Never financed before
-            </div>
+      <div className="wrap">
+        <header className="top">
+          <div className="bar">
+            <a className="brand" href="#">
+              <span className="mark" />
+              Lien
+            </a>
+            <nav className="links">
+              <a href="#check">Check an invoice</a>
+              <a href="#recorded">Testnet run</a>
+              <a href="#use">Finance one</a>
+              <a className="gh" href="https://github.com/tomcode1000/lien">GitHub</a>
+            </nav>
           </div>
+        </header>
+      </div>
+      <main className="wrap">
+        <section className="hero">
+          <div>
+            <h1>Finance an invoice once.</h1>
+            <p className="lede">
+              Lenders lose millions to invoices that are fake or financed twice. With Lien, the money moves only when the
+              chain sees three things in the same transaction.
+            </p>
+            <ol className="checks3">
+              <li>
+                <span className="n">1</span>
+                <span>
+                  <strong>The supplier pledged it</strong> to you, and to no one else
+                </span>
+              </li>
+              <li>
+                <span className="n">2</span>
+                <span>
+                  <strong>The customer confirmed</strong> they owe it
+                </span>
+              </li>
+              <li>
+                <span className="n">3</span>
+                <span>
+                  <strong>No one financed it before</strong>
+                </span>
+              </li>
+            </ol>
+            <div className="row">
+              <a className="btn primary" href="#check">
+                Check an invoice
+              </a>
+              <a className="btn" href="#recorded">
+                See the testnet run
+              </a>
+            </div>
+            <p className="small" style={{ color: "var(--text-3)", marginTop: 24 }}>
+              Every signature is post-quantum (ML-DSA-87), checked on QoreChain, so a stolen classical key cannot forge a
+              pledge or frame an honest supplier.
+            </p>
+          </div>
+          <HeroInvoice />
         </section>
         <Checker />
         <Recorded />
         <UseIt />
-        <footer className="muted small">
-          Testnet only (qorechain-diana). Test QOR has no value. Built for Build Before Q-Day. Registry{" "}
-          <a href={addrUrl(LIEN)}>{LIEN}</a>.
+        <footer className="foot">
+          <span>Testnet only. Test QOR has no value.</span>
+          <span>
+            Registry <a href={addrUrl(LIEN)}>{short(LIEN)}</a> on qorechain-diana | <a href="https://github.com/tomcode1000/lien">Source</a>
+          </span>
         </footer>
       </main>
     </>
